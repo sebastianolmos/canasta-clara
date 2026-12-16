@@ -1,4 +1,4 @@
-# Modelo de decisión propuesto
+# Modelo de decisión
 
 ## Equivalencia y precio
 
@@ -8,6 +8,8 @@ En productos a granel, coste = cantidad × precio / cantidad cotizada. Para paqu
 
 ## Indicadores
 
+La única sustitución entre alimentos es bidireccional entre manzana Fuji royal y plátano sin variedad especificada, ambos de primera por kilo. Se activa por línea con `allow_fruit_swap`. Es una preferencia de compra de fruta, sin equivalencia nutricional implícita. El bloqueo `locked` prevalece y fija también el canal.
+
 - Economía. Para alternativas con coste positivo y cantidades satisfechas, usar 100 × coste mínimo del grupo / coste de la alternativa.
 - Ambiente. Multiplicar masa comprada en kg por el factor global de la categoría. Para alternativas comparables con factor positivo, usar 100 × impacto mínimo del grupo / impacto de la alternativa. El canal por sí solo no cambia las emisiones del alimento.
 - Preferencia social. Si el usuario prioriza ferias, el indicador de afinidad vale 100 en feria libre y 0 en los otros canales conocidos. Mide el cumplimiento de una preferencia, sin inferir trato laboral, origen o certificaciones. Reportar por separado el porcentaje de gasto en feria.
@@ -16,9 +18,13 @@ La utilidad combina los tres indicadores con pesos no negativos elegidos por el 
 
 ## Mochila de elección múltiple
 
+Los pesos enteros de 0 a 100 son relativos. Por defecto solo cuenta economía. La utilidad ponderada de cada línea se guarda en `score` de 0 a 1.000.000, redondeada al entero más cercano con empate al par. Si solo se pondera ambiente y falta algún factor, se fija la opción original de esa línea. El mínimo informado respeta esa restricción.
+
 Seleccionar exactamente una alternativa por necesidad para maximizar la suma de utilidades bajo el presupuesto. Aplicar programación dinámica por grupos. Descartar un estado solo si otro con las mismas posibilidades futuras cuesta igual o menos y ofrece igual o mayor utilidad. En empates preferir menor coste, luego menos cambios y finalmente un orden estable. Limitar tamaño y medir el peor caso antes de exponer el cálculo.
 
 Ante inviabilidad, informar el mínimo necesario y el faltante. Nunca retirar productos sin autorización. Verificar contra enumeración exhaustiva en instancias pequeñas.
+
+Para un mismo coste se conserva el mejor estado. Al recorrer costes ascendentes se guardan solo mejoras estrictas de utilidad. Primero se enumera el original y luego los candidatos en orden de catálogo. Con F estados y A alternativas, cada grupo genera hasta F × A transiciones y ordena los costes distintos. El número de estados puede crecer exponencialmente. El límite acumulado es de 32.768 transiciones por solicitud. En una medición local con Python 3.13, 14 grupos con dos opciones y mejoras proporcionales a costes adicionales de potencias de dos conservaron 16.384 estados en 0,16 s. Una ejecución separada con tracemalloc registró un pico de 7,25 MB. El grupo 15 excede el límite. El consumo depende de las alternativas y la longitud de las rutas.
 
 ## Resultados y ejemplo de aceptación
 
