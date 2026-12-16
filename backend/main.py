@@ -1,4 +1,8 @@
-from fastapi import FastAPI, Request
+from datetime import date
+from functools import cache
+from typing import Annotated
+
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import AnyHttpUrl, PostgresDsn
@@ -6,10 +10,12 @@ from pydantic_settings import BaseSettings
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .catalog import Catalog, read_catalog
+from .catalog import Catalog, Coverage, coverage, read_catalog
+from .off import Label, lookup
 
 
 class Settings(BaseSettings):
+    off_user_agent: str = "CanastaClara/0.2 (https://github.com/sebastianolmos/canasta-clara)"
     database_url: PostgresDsn
     web_origin: AnyHttpUrl = AnyHttpUrl("http://localhost:5173")
 
@@ -42,6 +48,32 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/catalog", responses={503: {"description": "Catálogo no disponible"}})
-def catalog() -> Catalog:
+def catalog(
+    region_id: Annotated[int, Query(ge=1, le=16)] = 13,
+    sector: Annotated[str, Query(min_length=1, max_length=100)] = "Centro",
+    week: date = date(2026, 12, 7),
+    channel: Annotated[str, Query(max_length=50)] = "",
+    q: Annotated[str, Query(max_length=80)] = "",
+    page: Annotated[int, Query(ge=1, le=10000)] = 1,
+    size: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> Catalog:
     with engine.connect() as connection:
-        return read_catalog(connection)
+        return read_catalog(connection, region_id, sector, week, channel, q, page, size)
+
+
+@app.get("/api/coverage")
+@cache
+def markets() -> list[Coverage]:
+    with engine.connect() as connection:
+        return coverage(connection)
+
+
+@app.get("/api/products/{code}", responses={
+    404: {"description": "Código desconocido"}, 429: {"description": "Límite de consultas"},
+    502: {"description": "Proveedor no disponible"}, 504: {"description": "Tiempo agotado"},
+})
+def product(code: Annotated[str, Path(pattern=r"^([0-9]{8}|[0-9]{12,14})$")]) -> Label:
+    label = lookup(code, settings.off_user_agent)
+    if label is None:
+        raise HTTPException(404, "Código no encontrado en Open Food Facts.")
+    return label
