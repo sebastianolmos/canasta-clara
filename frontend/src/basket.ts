@@ -38,9 +38,9 @@ export function alternative(source: Source) {
 
 export const profiles = {
   'Menor precio': { economy: 100, environment: 0, fair: 0 },
+  'Equilibrado': { economy: 50, environment: 30, fair: 20 },
   'Menor huella': { economy: 0, environment: 100, fair: 0 },
   'Preferir feria libre': { economy: 0, environment: 0, fair: 100 },
-  'Equilibrado': { economy: 50, environment: 30, fair: 20 },
 }
 
 export interface Option {
@@ -98,7 +98,9 @@ export const isFixedLine = (line: Pick<Line, 'price' | 'community'>) =>
 export const fixedUnitPrice = (line: Pick<Line, 'price' | 'reference'>) =>
   line.price ?? line.reference ?? 0
 
-export async function compare(lines: Line[], budget: number, profile: keyof typeof profiles, choice?: Choice) {
+export type Profile = keyof typeof profiles
+
+export async function compare(lines: Line[], budget: number, profile: Profile, choice?: Choice) {
   const fixed = lines.reduce((sum, line) => sum + (isFixedLine(line) ? fixedUnitPrice(line) * line.count : 0), 0)
   const publicLines = lines.filter(line => !isFixedLine(line))
   const first = publicLines[0]?.source
@@ -118,36 +120,39 @@ export async function compare(lines: Line[], budget: number, profile: keyof type
   if (channels.size > 6 || requests.length > 40)
     throw new Error('Compara hasta 40 referencias y 6 canales, incluidos feria y supermercado.')
 
-  const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/optimizations`, {
+  const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/optimizations/profiles`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(12000),
     body: JSON.stringify({ region_id, sector, week, channels: [...channels],
       budget_clp: Math.max(0, budget - fixed), ...profiles[profile], lines: requests, choice }),
   })
   if (!response.ok)
     throw await responseError(response, 'No se pudo comparar. Intenta nuevamente.')
-  const result: Result = await response.json()
-  let index = 0
-  let individual: { lines: Line[]; options: Option[] } | undefined
-  const next = lines.map(line => {
-    if (isFixedLine(line)) return line
-    const original = result.original.lines[index]
-    const option = result.proposal?.lines[index]
-    const request = requests[index]
-    if (original.description !== request.description || original.channel !== request.channel ||
-        original.cost !== line.reference! * line.count || original.purchased !== request.quantity)
-      throw new Error(`La referencia de ${line.name} cambió. Vuelve a agregarla desde el catálogo.`)
-    index++
-    return option ? applyOption(line, option) : line
-  })
-  if (choice) {
-    const selected = result.alternatives[choice.line - 1].find(({ option }) =>
-      option.description === choice.description && option.channel === choice.channel)!
-    const previous = publicLines[choice.line - 1]
-    const changed = applyOption(previous, selected.option)
-    individual = {
-      lines: lines.map(line => line === previous ? changed : line),
-      options: result.original.lines.map((option, i) => i === choice.line - 1 ? selected.option : option),
+  const results: Record<Profile, Result> = await response.json()
+  return (profile: Profile) => {
+    const result = results[profile]
+    let index = 0
+    let individual: { lines: Line[]; options: Option[] } | undefined
+    const next = lines.map(line => {
+      if (isFixedLine(line)) return line
+      const original = result.original.lines[index]
+      const option = result.proposal?.lines[index]
+      const request = requests[index]
+      if (original.description !== request.description || original.channel !== request.channel ||
+          original.cost !== line.reference! * line.count || original.purchased !== request.quantity)
+        throw new Error(`La referencia de ${line.name} cambió. Vuelve a agregarla desde el catálogo.`)
+      index++
+      return option ? applyOption(line, option) : line
+    })
+    if (choice) {
+      const selected = result.alternatives[choice.line - 1].find(({ option }) =>
+        option.description === choice.description && option.channel === choice.channel)!
+      const previous = publicLines[choice.line - 1]
+      const changed = applyOption(previous, selected.option)
+      individual = {
+        lines: lines.map(line => line === previous ? changed : line),
+        options: result.original.lines.map((option, i) => i === choice.line - 1 ? selected.option : option),
+      }
     }
+    return { ...result, fixed, next, individual }
   }
-  return { ...result, fixed, next, individual }
 }

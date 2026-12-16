@@ -1,4 +1,4 @@
-import { compareBasket, isolate } from './helpers.mjs'
+import { addSample, compareBasket, isolate } from './helpers.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
@@ -66,6 +66,7 @@ try {
   await page.locator('form [name=price]').fill('1590')
   await button('Agregar a mi lista').click()
   await inList('$1.590')
+  await list.locator('article summary').first().click()
   await list.locator('[name=price]').fill('1490')
   await inList('$1.490')
   assert.equal(reportPosts, 0)
@@ -182,7 +183,7 @@ try {
 
     await page.reload()
     // Start with the 3-item ODEPA sample basket ($6.779 in Supermercado, $4.250 optimal in Feria libre).
-    await button('Usar canasta de ejemplo').click()
+    await addSample(page)
     await inList('$6.779')
 
     await button('Código de barras').click()
@@ -199,9 +200,10 @@ try {
     await page.locator('form [name=name]').fill('Leche entera')
     await button('Usar referencia colaborativa').click()
     // $6.779 + $2.000 = $8.779
+    await list.locator('article summary').last().click()
     await inList('$8.779')
     await list.getByText('Referencia colaborativa por presentación · $2.000', { exact: true }).waitFor()
-    await list.getByText(/Referencia colaborativa · 7802200365759 · Metropolitana de Santiago · 7 orígenes/).waitFor()
+    await list.getByText(/Referencia colaborativa · 7802200365759 · Metropolitana de Santiago · 7 orígenes/).first().waitFor()
     assert.equal(cycleReportPosts, 0)
 
     // Budget $6.250 discounts the $2.000 collaborative reference ONCE -> sends budget_clp = 4250 to ODEPA optimizer.
@@ -214,7 +216,7 @@ try {
     await list.getByText('Incluye $2.000 en referencias colaborativas o precios personales sin estimación ambiental.').waitFor()
 
     // Replace the collaborative reference ($2.000) with a personal price ($1.850): counted ONCE ($6.779 + $1.850 = $8.629).
-    await button('Conservar original').click()
+    await button('Mantener mi lista').click()
     await list.locator('[name=price]').nth(3).fill('1850')
     await inList('$8.629')
     await list.getByText('Referencia colaborativa por presentación · $2.000 (reemplazada por tu precio personal)', { exact: true }).waitFor()
@@ -224,13 +226,13 @@ try {
     await inList('Propuesta · $6.100')
 
     // Clear personal replacement to restore the collaborative reference ($2.000) and accept into history.
-    await button('Conservar original').click()
+    await button('Mantener mi lista').click()
     await list.locator('[name=price]').nth(3).fill('')
     await inList('$8.779')
     await budget.fill('6250')
     await compareBasket(page)
     await inList('Propuesta · $6.250')
-    await button('Aceptar propuesta').click()
+    await button('Aplicar cambios a mi lista').click()
     const history = page.getByRole('region', { name: 'Historial de ahorro e impacto' })
     await history.getByText('Ver referencias', { exact: true }).first().click()
     await history.getByText('Referencia colaborativa · $2.000 · Sin estimación de huella').first().waitFor()

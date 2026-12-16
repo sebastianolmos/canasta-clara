@@ -56,13 +56,17 @@ Las líneas mantienen el orden de entrada. Cada opción incluye cantidad comprad
 
 El campo opcional `choice` identifica una opción por `line` desde 1, `description` y `channel`. La API vuelve a validar la disponibilidad, el bloqueo, el permiso de sustitución y las reglas del perfil. Una elección fuera de las opciones permitidas devuelve 422. La elección fija una línea para la propuesta recalculada, mientras la referencia original y los rankings se mantienen como base de comparación.
 
-En **Ver alternativas**, **Probar esta opción** actualiza la vista previa sin escribir la lista. Se puede quitar la elección o probar otra. **Aceptar solo este cambio** guarda la línea elegida y conserva las demás. La interfaz avisa si ese cambio deja la lista sobre el presupuesto. **Aceptar propuesta** guarda la canasta completa cuando es viable y **Conservar original** cierra la comparación. La elección de la vista previa es temporal. El bloqueo de una línea sigue controlándose en la lista.
+`POST /api/optimizations/profiles` acepta la misma canasta y devuelve un resultado por nombre de perfil. Los cuatro conjuntos de pesos predefinidos sustituyen los pesos individuales. Una sola consulta y una preparación de candidatos alimentan cuatro ejecuciones independientes del cálculo. El cliente conserva los resultados en memoria para cambiar de perfil. Probar una opción recalcula el conjunto con esa restricción y quitarla recupera el conjunto inicial.
+
+El ejemplo monta una lista temporal independiente con las referencias de la muestra. No lee ni escribe la lista persistente ni permite registrar comparaciones o compras. Al cerrarlo se descarta su estado. La edición personal sigue montada durante la simulación.
+
+En **Ver alternativas**, **Probar esta opción** actualiza la vista previa sin escribir la lista. Se puede quitar la elección o probar otra. **Aceptar solo este cambio** guarda la línea elegida y conserva las demás. La interfaz avisa si ese cambio deja la lista sobre el presupuesto. **Aplicar cambios a mi lista** guarda la canasta completa cuando es viable y **Mantener mi lista** cierra la comparación. La elección de la vista previa es temporal. El bloqueo de una línea sigue controlándose en la lista.
 
 ## Historial personal
 
 El historial conserva cada comparación guardada en `localStorage` bajo `canasta-clara.historial.v1.<id>`. Registra fecha, prioridad, presupuesto y las dos canastas con precios, presentaciones, cantidades, huella estimada por línea y procedencia. Un cambio individual conserva las opciones originales de las demás líneas. El historial se puede consultar con la API desconectada y su contenido permanece en el navegador. Editar la lista o actualizar el catálogo deja intactas las instantáneas.
 
-Guardar una simulación requiere una propuesta viable. Aceptar la propuesta completa o un cambio individual registra la opción aceptada. Si ya se guardó esa propuesta completa como simulación, la aceptación actualiza el mismo registro. La confirmación explícita registra una fecha de compra una sola vez por identificador. Las simulaciones y las propuestas aceptadas pendientes quedan fuera de los totales. Borrar un registro elimina su instantánea del dispositivo y actualiza el acumulado.
+Guardar una simulación requiere una propuesta viable. Aceptar la propuesta completa o un cambio individual registra la opción aceptada. Si ya se guardó esa propuesta completa como simulación, la aceptación actualiza el mismo registro. La confirmación explícita registra una fecha de compra una sola vez por identificador. Las simulaciones y las propuestas aceptadas pendientes quedan fuera de los totales. Deshacer el registro retira la fecha de compra y conserva la instantánea pendiente. Borrar un registro elimina su instantánea del dispositivo y actualiza el acumulado.
 
 El período usa días locales inclusivos. Las compras entran por fecha de confirmación y las simulaciones por fecha de comparación. El ahorro neto suma «costo base menos costo elegido» en CLP. Un ahorro negativo representa un costo adicional. La variación suma «huella elegida menos huella base» solo para pares de líneas con ambas estimaciones. La cobertura indica cuántas líneas tienen un par comparable sobre el total de líneas de las compras del período. Si no hay pares se muestra «Sin cobertura comparable». Los precios personales entran en los importes y carecen de estimación ambiental.
 
@@ -102,7 +106,7 @@ Las cuotas son independientes por dirección IP y operación. Cada solicitud adm
 | Variable | Solicitudes por minuto | Operación y criterio |
 |---|---:|---|
 | `CATALOG_REQUESTS_PER_MINUTE` | 90 | `GET /api/catalog`, `GET /api/coverage`, `GET /api/price-series`, `GET /api/products/{code}/price-summary` y `GET /api/products/{code}/prices` comparten cuota de lectura en PostgreSQL. |
-| `OPTIMIZATION_REQUESTS_PER_MINUTE` | 30 | `POST /api/optimizations`. Da margen para comparar repetidamente presupuestos y perfiles y limita la frecuencia del cálculo. |
+| `OPTIMIZATION_REQUESTS_PER_MINUTE` | 30 | Cuota compartida de `POST /api/optimizations` y `POST /api/optimizations/profiles`. Da margen para comparar repetidamente presupuestos y perfiles y limita la frecuencia del cálculo. |
 | `BARCODE_REQUESTS_PER_MINUTE` | 10 | `GET /api/products/{code}`. Cada consulta requiere enviar el formulario. Se aplica también a fichas en caché. |
 | `PRICE_REPORT_REQUESTS_PER_MINUTE` | 5 | `POST /api/price-reports`. Acota el registro voluntario de precios observados por dirección IP. |
 

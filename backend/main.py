@@ -12,7 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from .catalog import Catalog, Coverage, PriceSeries, coverage, read_catalog, read_price_series
 from .off import Label, lookup
-from .optimizations import Basket, Result, optimize
+from .optimizations import Basket, Result, compare_profiles, optimize
 from .price_reports import (
     BarcodePricesOut,
     PriceReportIn,
@@ -240,3 +240,8 @@ def create_price_report(report: PriceReportIn, request: Request) -> PriceReportO
 })
 def optimization(basket: Basket) -> Result:
     return optimize(engine, basket)
+
+
+@app.post("/api/optimizations/profiles", dependencies=[limit_optimization])
+def profile_comparison(basket: Basket) -> dict[str, Result]:
+    return compare_profiles(engine, basket)

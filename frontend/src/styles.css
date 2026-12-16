@@ -17,7 +17,7 @@ header { padding: 20px 0; border-bottom: 1px solid #dbe2d8; }
 .brand { font-weight: 820; font-size: 23px; letter-spacing: -.05em; }
 .brand svg, .search svg { color: #208254; }
 a { color: #25634b; font-size: 14px; font-weight: 650; text-underline-offset: 4px; }
-.list-link { text-decoration: none; border-radius: 24px; padding: 12px 16px; background: #e0f1db; }
+.list-link { display: none; text-decoration: none; border-radius: 24px; padding: 12px 16px; background: #e0f1db; }
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 335px;
@@ -33,16 +33,16 @@ small { display: block; margin-top: 4px; color: #506459; font-weight: 450; line-
 footer { padding: 22px 0; }
 .credit { text-align: center; font-size: 14px; border-top: 1px solid #dbe2d8; }
 .credit a { display: inline; }
-.help { margin-left: auto; }
-.history-link { margin-left: auto; min-height: 44px; }
-.history-link + .help { margin-left: 0; }
+
+.history-link { text-decoration: none; margin-left: auto; min-height: 44px; }
+
 dialog {
-  width: min(500px, 92%);
+  width: min(740px, 96%); max-width: 96%; max-height: 94dvh;
   padding: 20px;
   border: 0;
   border-radius: 16px;
   color: inherit;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }
 dialog::backdrop { background: #102e2699; }
@@ -73,7 +73,7 @@ button {
 }
 button:disabled { opacity: .5; cursor: default; }
 button:hover:not(:disabled) { background: #23674d; }
-:focus-visible { outline: 3px solid #bf791b; outline-offset: 2px; }
+
 nav { margin-top: 20px; padding: 5px; background: #e7ede4; border-radius: 14px; gap: 3px; }
 nav button { flex: 1; }
 nav [aria-pressed=false], .light { color: #23553e; background: transparent; }
@@ -156,12 +156,11 @@ aside p, aside label { font-size: 14px; }
 article, .total { margin-top: 16px; border-top: 1px solid #dbe2d8; padding-top: 14px; }
 article .row:last-child { margin-top: 10px; }
 .counter button { width: 44px; font-size: 18px; }
-.total { font-size: 20px; }
 .check { display: flex; align-items: center; gap: 12px; margin: 4px 0; min-height: 44px; cursor: pointer; }
 .check input { width: 22px; min-height: 22px; flex: none; margin: 0; accent-color: #164634; }
 .check input:checked + span { text-decoration: line-through; }
 .action, .planner button { width: 100%; margin: 12px 0 4px; }
-.comparison { margin-top: 16px; padding: 14px; background: #f1f8ed; border-radius: 12px; }
+.comparison { width: min(1020px, 96%); padding: 14px; background: #f1f8ed; border-radius: 12px; }
 .comparison h3 { margin-bottom: 0; }
 .alternatives { margin-top: 8px; font-size: 14px; }
 .alternatives summary { cursor: pointer; padding-block: 10px; font-weight: 650; }
@@ -197,17 +196,66 @@ aside input, aside select { border-color: #74887e; }
   .brand { font-size: 18px; gap: 4px; }
   .brand svg { width: 26px; }
   header { padding: 12px 0; flex-wrap: wrap; }
-  .brand { flex-basis: 100%; }
-  .history-link { margin-left: 0; }
-  .help { margin-left: 0; font-size: 13px; }
-  .list-link { font-size: 13px; padding: 8px; }
-  .filters { grid-template-columns: 1fr 1fr; gap: 0 8px; }
+
+
+
+  .filters { grid-template-columns: 1fr; gap: 0 8px; }
   .filters label:last-child { grid-column: 1 / -1; }
-  nav button { padding: 6px 2px; font-size: 13px; }
-  .columns { padding: 13px 7px; font-size: 14px; grid-template-columns: 1fr 64px 88px; gap: 9px; }
-  .heading { font-size: 12px; }
+  nav button { padding: 6px 2px; font-size: 14px; }
+  .columns { padding: 13px 7px; font-size: 14px; grid-template-columns: minmax(0, 1fr) 58px 108px; gap: 5px; }
   .product small { padding: 0; }
   h2 { font-size: 17px; }
   .details, aside, .panel { padding: 14px; }
   .history-baskets { grid-template-columns: 1fr; }
+}
+
+body { overflow-wrap: anywhere; }
+small { font-size: 14px; }
+input, select { font-size: 16px; min-width: 0; }
+:focus-visible { outline: 3px solid #28754c; outline-offset: 2px; }
+:empty[role=status] { display: none; }
+body:has(#historial:target) .history-link { text-decoration: underline; }
+.intro { display: flex; margin-top: 14px; gap: 6px; }
+summary { cursor: pointer; padding: 10px 0; font-weight: 650; }
+dialog > details { margin-top: 12px; border-top: 1px solid #dbe2d8; }
+.pinned { position: sticky; top: -20px; padding-block: 8px; background: white; z-index: 1; }
+#ejemplo { position: static; max-height: none; overflow: visible; border: none; padding: 12px 0; }
+aside article { margin-top: 6px; padding-top: 8px; }
+aside article .row { margin-top: 3px; flex-wrap: wrap; }
+aside article summary { font-size: 14px; color: #25634b; }
+
+.comparison .pinned { top: -14px; background: #f1f8ed; }
+.comparison .pinned button { width: auto; margin: 0; }
+.profiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.planner .profiles button {
+  display: block; margin: 0; background: white; border: 2px solid #dbe2d8;
+  color: #163f32; text-align: left; font-size: 14px; padding: 10px;
+}
+.profiles strong, .profiles span { display: block; }
+.profiles strong { font-size: 21px; }
+.profiles span { font-weight: 450; }
+.planner .profiles button[aria-pressed=true] { background: #e0f1db; border-color: #25634b; }
+.comparison .quote { background: white; border-radius: 12px; padding: 14px; margin-top: 12px; }
+.total { font-size: 19px; flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .list-link {
+    display: flex; position: fixed; inset: auto 0 0; z-index: 2; border-radius: 0;
+    padding: 12px 4% calc(12px + env(safe-area-inset-bottom)); min-height: 56px;
+    box-shadow: 0 -4px 14px #163f321a;
+  }
+  .list-link strong { flex: none; margin-left: auto; }
+  body:has(.list-link) { padding-bottom: 86px; }
+  html { scroll-padding-bottom: 86px; }
+  body:has(input:focus, select:focus) .list-link { display: none; }
+  .profiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  header { padding: 3px 0; }
+  .workspace { padding-top: 14px; }
+  .intro button { padding: 8px; font-size: 14px; }
+  .intro, nav, .summary { margin-top: 10px; }
+  .filter-panel small { margin: 0; }
+  dialog { padding: 12px; }
+  .pinned { top: -12px; }
+  .planner .profiles button { padding: 6px; }
 }

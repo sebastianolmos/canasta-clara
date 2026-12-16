@@ -14,6 +14,7 @@ const place = ({ region_id, sector }: Pick<Zone, 'region_id' | 'sector'>) => `${
 function Details({ product, week, online, add, context, back }: CatalogActions & {
   product: Product; week: string; online: boolean
 }) {
+  const [added, setAdded] = useState('')
   const conflict = context && !sameZone({ ...product, week }, context)
   return <div className="details">
     <strong>{product.category} · {product.amount} {product.measure === 'unit' ? 'unidades' : product.measure}</strong>
@@ -31,8 +32,12 @@ function Details({ product, week, online, add, context, back }: CatalogActions &
         <small>Rango observado · {pesos.format(quote.low)} a {pesos.format(quote.high)}</small>
       </div>
       <button aria-label={`Agregar de ${quote.channel}`} disabled={conflict}
-        onClick={() => add(catalogEntry(week, product, quote))}>Agregar</button>
+        onClick={() => {
+          add(catalogEntry(week, product, quote))
+          setAdded(quote.channel)
+        }}>Agregar</button>
     </div>)}
+    {added && <small role="status">Agregado a tu lista · {added}</small>}
     <PriceEvolution product={product} week={week} online={online} />
   </div>
 }
@@ -113,8 +118,8 @@ function Results({ filters, online, change, ...actions }: CatalogActions & {
   </>
 }
 
-export function PriceTable({ markets, online, region, target, ...actions }: CatalogActions & {
-  markets: Coverage[]; online: boolean; region: number; target?: Zone
+export function PriceTable({ expanded, regionField, markets, online, region, target, ...actions }: CatalogActions & {
+  expanded: boolean; regionField: React.ReactNode; markets: Coverage[]; online: boolean; region: number; target?: Zone
 }) {
   const [selection, select] = useState({ sector: target?.sector ?? initial.sector, week: target?.week ?? initial.week, channel: '' })
   const [q, setQ] = useState('')
@@ -122,9 +127,9 @@ export function PriceTable({ markets, online, region, target, ...actions }: Cata
   const page = pagination.online === online ? pagination.page : 1
   const setPage = (page: number) => setPagination({ online, page })
   const allRegions = region === 0
-  if (!markets.length) return <p role="status">{online ?
+  if (!markets.length) return <>{regionField}<p role="status">{online ?
     `Sin precios ODEPA ${allRegions ? 'para el catálogo cargado.' : 'en esta región para el catálogo cargado.'}` :
-    'La muestra solo cubre RM Centro.'} Usa «Ingreso manual» o selecciona otra región.</p>
+    'La muestra solo cubre RM Centro.'} Usa «Ingreso manual» o selecciona otra región.</p></>
   const sectors = unique([...markets.map(m => m.sector), ...(target ? [target.sector] : [])])
   const sector = allRegions ? '' : sectors.includes(selection.sector) ? selection.sector : sectors[0]
   const sources = allRegions ? markets : markets.filter(m => m.sector === sector)
@@ -140,19 +145,25 @@ export function PriceTable({ markets, online, region, target, ...actions }: Cata
   const regionCount = new Set(weeklyMarkets.map(m => m.region_id)).size
 
   return <>
-    <div className="filters">
-      <label>Sector<select value={sector} disabled={allRegions} onChange={e => {
-        select({ sector: e.target.value, week: '', channel: '' }); setPage(1)
-      }}>{allRegions ? <option value="">Todos los sectores</option> :
-        sectors.map(value => <option key={value}>{value}</option>)}</select></label>
-      <label>Semana del<select value={week} onChange={e => {
-        select({ sector, week: e.target.value, channel }); setPage(1)
-      }}>{weeks.map(value => <option value={value} key={value}>{dates.format(new Date(value))}</option>)}</select></label>
-      <label>Canal<select value={channel} disabled={!channels.length} onChange={e => {
-        select({ sector, week, channel: e.target.value }); setPage(1)
-      }}>{channels.map(value => <option value={value} key={value}>{value || 'Feria y supermercado'}</option>)}</select></label>
-    </div>
-    {allRegions && online && <small>Cobertura ODEPA de esta semana · {regionCount} {regionCount === 1 ? 'región' : 'regiones'} con observaciones</small>}
+    <details className="filter-panel" open={expanded}>
+      <summary>Ajustar filtros
+        <small>{allRegions ? 'Todas las regiones' : `${region === 13 ? 'RM' : regions[region]} ${sector}`} · {dates.format(new Date(week))} · {channel || 'Feria y supermercado'}</small>
+      </summary>
+      {regionField}
+      <div className="filters">
+        <label>Sector<select value={sector} disabled={allRegions} onChange={e => {
+          select({ sector: e.target.value, week: '', channel: '' }); setPage(1)
+        }}>{allRegions ? <option value="">Todos los sectores</option> :
+          sectors.map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>Semana del<select value={week} onChange={e => {
+          select({ sector, week: e.target.value, channel }); setPage(1)
+        }}>{weeks.map(value => <option value={value} key={value}>{dates.format(new Date(value))}</option>)}</select></label>
+        <label>Canal<select value={channel} disabled={!channels.length} onChange={e => {
+          select({ sector, week, channel: e.target.value }); setPage(1)
+        }}>{channels.map(value => <option value={value} key={value}>{value || 'Feria y supermercado'}</option>)}</select></label>
+      </div>
+      {allRegions && online && <small>Cobertura ODEPA de esta semana · {regionCount} {regionCount === 1 ? 'región' : 'regiones'} con observaciones</small>}
+    </details>
     <label className="search"><Search size={19} />
       <input type="search" aria-label="Buscar alimento" placeholder="Buscar alimento o variedad" maxLength={80}
         value={q} onChange={event => { setQ(event.target.value); setPage(1) }} />

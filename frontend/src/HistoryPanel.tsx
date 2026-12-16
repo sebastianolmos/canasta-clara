@@ -13,13 +13,13 @@ function localDay(timestamp: string) {
   return [time.getFullYear(), time.getMonth() + 1, time.getDate()].map(n => String(n).padStart(2, '0')).join('-')
 }
 
-function RecordCard({ record, confirm, remove }: Pick<ReturnType<typeof useHistory>, 'confirm' | 'remove'> & {
+function RecordCard({ record, confirm, undo, remove }: Pick<ReturnType<typeof useHistory>, 'confirm' | 'undo' | 'remove'> & {
   record: HistoryRecord
 }) {
   const { baseline, cost, savings, comparable, lines, change } = totals(record)
   const timestamp = record.confirmedAt ?? record.comparedAt
-  const label = record.confirmedAt ? 'Compra confirmada' : record.acceptedAt ? 'Propuesta aceptada' : 'Simulación guardada'
-  return <article>
+  const label = record.confirmedAt ? 'Compra registrada' : record.acceptedAt ? 'Propuesta aceptada' : 'Simulación guardada'
+  return <article id={`registro-${record.id}`} tabIndex={-1}>
     <strong>{label}</strong> · <time dateTime={timestamp}>{date.format(new Date(timestamp))}</time>
     <p>Línea base {pesos.format(baseline)} · {record.acceptedAt ? 'Opción aceptada' : 'Opción simulada'} {pesos.format(cost)}</p>
     <small>{savings < 0 ? 'Costo adicional' : 'Ahorro estimado'} {pesos.format(Math.abs(savings))} · {impactText(change)}
@@ -41,7 +41,8 @@ function RecordCard({ record, confirm, remove }: Pick<ReturnType<typeof useHisto
       </div>
     </details>
     <div className="history-actions">
-      {record.acceptedAt && !record.confirmedAt && <button onClick={() => confirm(record.id)}>Confirmar compra</button>}
+      {record.acceptedAt && !record.confirmedAt && <button onClick={() => confirm(record.id)}>Registrar compra realizada</button>}
+      {record.confirmedAt && <button onClick={() => undo(record.id)}>Deshacer registro</button>}
       <button className="light" onClick={() => {
         if (window.confirm('¿Borrar este registro del historial?')) remove(record.id)
       }}>Borrar registro</button>
@@ -49,7 +50,7 @@ function RecordCard({ record, confirm, remove }: Pick<ReturnType<typeof useHisto
   </article>
 }
 
-export function HistoryPanel({ records, failed, confirm, remove }: ReturnType<typeof useHistory>) {
+export function HistoryPanel({ records, failed, confirm, undo, remove }: ReturnType<typeof useHistory>) {
   const [from, setFrom] = useState('')
   const [until, setUntil] = useState('')
   const invalid = !!(from && until && from > until)
@@ -73,9 +74,10 @@ export function HistoryPanel({ records, failed, confirm, remove }: ReturnType<ty
     change += result.change ?? 0
   }
 
-  return <section id="historial" className="panel history" aria-labelledby="history-title">
+  return <section tabIndex={-1} id="historial" className="panel history" aria-labelledby="history-title">
+    <a href="#catalogo">Volver al catálogo</a>
     <h2 id="history-title">Historial de ahorro e impacto</h2>
-    <p>Los registros se guardan en este navegador. Confirma una propuesta aceptada cuando hayas hecho la compra.</p>
+    <p>Los registros se guardan en este navegador. Registrar una compra usa la opción aceptada que ves aquí, aunque edites tu lista o queden productos sin marcar. Deshacer conserva la comparación.</p>
     <fieldset className="history-period">
       <legend>Período</legend>
       <label>Desde<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
@@ -85,7 +87,7 @@ export function HistoryPanel({ records, failed, confirm, remove }: ReturnType<ty
     {invalid && <p role="alert">La fecha de inicio debe ser anterior o igual a la fecha de término.</p>}
     {failed && <p role="alert">No pudimos acceder al historial local o guardar el cambio. Vuelve a intentar.</p>}
     <section aria-labelledby="purchases-title">
-      <h3 id="purchases-title">Compras confirmadas</h3>
+      <h3 id="purchases-title">Compras registradas</h3>
       {purchases.length ? <>
         <dl className="history-metrics">
           <div><dt>Compras</dt><dd>{purchases.length}</dd></div>
@@ -95,13 +97,13 @@ export function HistoryPanel({ records, failed, confirm, remove }: ReturnType<ty
         </dl>
         <small>Se comparan los precios de referencia y los precios personales guardados con la línea base. Los importes son estimados.
           {' '}En CO₂e, un valor positivo indica aumento. La huella por categoría excluye transporte.</small>
-        {purchases.map(record => <RecordCard key={record.id} {...{ record, confirm, remove }} />)}
-      </> : <p>{invalid ? 'Revisa las fechas para ver tus compras.' : 'Sin compras confirmadas en este período.'}</p>}
+        {purchases.map(record => <RecordCard key={record.id} {...{ record, confirm, undo, remove }} />)}
+      </> : <p>{invalid ? 'Revisa las fechas para ver tus compras.' : 'Sin compras registradas en este período.'}</p>}
     </section>
     <section aria-labelledby="simulations-title">
       <h3 id="simulations-title">Simulaciones y propuestas pendientes</h3>
-      <small>Solo las compras confirmadas se incluyen en los totales.</small>
-      {simulations.length ? simulations.map(record => <RecordCard key={record.id} {...{ record, confirm, remove }} />) :
+      <small>Solo las compras registradas se incluyen en los totales.</small>
+      {simulations.length ? simulations.map(record => <RecordCard key={record.id} {...{ record, confirm, undo, remove }} />) :
         <p>{invalid ? 'Revisa las fechas para ver tus simulaciones.' : 'Sin simulaciones guardadas en este período.'}</p>}
     </section>
   </section>

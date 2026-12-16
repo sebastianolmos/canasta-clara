@@ -16,6 +16,7 @@ try {
     await delay(250)
   }
   await import('./catalog.mjs')
+  await import('./example.mjs')
   await import('./history.mjs')
   await import('./community.mjs')
   await import('./tabs.mjs')

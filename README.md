@@ -8,7 +8,7 @@ Compara precios promedio de alimentos en Chile, consulta códigos de barras y ar
 
 La demo permite explorar el histórico de nueve regiones. Tras un período de inactividad, la API puede tardar varias decenas de segundos en responder. Mientras tanto, puedes editar la muestra. La comparación necesita conexión. Si aparece **Reintentar**, úsalo para conectar sin perder la lista.
 
-Prueba la [canasta de ejemplo](#comparar-y-comprar) para comparar presupuestos y recorrer el modo supermercado.
+Prueba la [canasta de ejemplo](#comparar-y-comprar) para comparar presupuestos y probar el marcado de productos.
 
 ## Inicio rápido local
 
@@ -23,8 +23,8 @@ La primera compilación requiere internet para descargar imágenes y dependencia
 Abre [Canasta Clara](http://localhost:5173) cuando arranque el servicio web. Puedes editar la muestra mientras conecta la API.
 
 1. Busca «papa» y abre la ficha Asterix de primera. Compara los rangos y promedios por kilo de feria ($1.100) y supermercado ($2.153).
-2. Agrega la de feria y pulsa +. El subtotal para dos kilos es $2.200. Ingresa 1250 como precio personal y recarga la página. Debes conservar los dos kilos y el subtotal de $2.500.
-3. Elige Tarapacá y usa «Ingreso manual». Las 16 regiones admiten productos propios. Los artículos sin precio quedan pendientes y se excluyen del subtotal.
+2. Agrega la de feria y pulsa +. El subtotal para dos kilos es $2.200. Abre **Opciones**, ingresa 1250 como precio personal y recarga la página. Debes conservar los dos kilos y el subtotal de $2.500.
+3. En **Ajustar filtros** elige Tarapacá y usa «Ingreso manual». Las 16 regiones admiten productos propios. Los artículos sin precio quedan pendientes y se excluyen del subtotal.
 4. En «Código de barras» consulta `7800159081409`. Si hay conexión con Open Food Facts verás los datos disponibles de la etiqueta. Prueba también `0000000000000` como ejemplo de código desconocido. Puedes completar el nombre, presentación y precio localmente. Si el servidor admite aportes, puedes usar la mediana colaborativa cuando existan al menos cinco orígenes vigentes en la región o compartir por separado un precio observado con consentimiento explícito.
 
 La lista y sus precios se guardan en el almacenamiento local del navegador para este sitio. Las pestañas del mismo perfil sincronizan la lista. Si dos cambios se contradicen, revisa la versión guardada. Para una edición en conflicto puedes agregar tu versión como otra línea. Al cambiar la lista debes volver a comparar. Cambiar de región conserva las líneas con su origen. Quitar una línea borra también su precio personal. Si borras los datos del sitio se pierde la lista.
@@ -55,7 +55,7 @@ Los tres servicios deben aparecer como saludables y ambas consultas deben devolv
 
 Abre la versión compilada en HTTPS o en [localhost:5173](http://localhost:5173) con Docker. En Chrome, usa la opción de instalación de la barra de direcciones o **Más → Transmitir, guardar y compartir → Instalar página como aplicación**. Luego puedes abrir Canasta Clara desde el lanzador del sistema. También funciona sin instalarla, una vez que el navegador termine de guardar los archivos del sitio durante una visita conectada. [Ayuda de Chrome](https://support.google.com/chrome/answer/9658361?hl=es).
 
-Para probarlo, agrega la canasta de ejemplo, activa **Sin conexión** en la pestaña **Red** de las herramientas de desarrollo y recarga. En **Modo supermercado** marca un producto y vuelve a recargar. La marca debe conservarse. Al volver a activar la red, espera **Servidor disponible** y comprueba que el catálogo vuelve a cargar.
+Para probarlo, agrega un producto desde el catálogo a tu lista personal, activa **Sin conexión** en la pestaña **Red** de las herramientas de desarrollo y recarga. En **Marcar productos** marca un producto y vuelve a recargar. La marca debe conservarse. Al volver a activar la red, comprueba que el catálogo vuelve a cargar y desaparece el aviso de muestra local.
 
 Sin conexión puedes consultar y editar tu lista, usar el checklist y ver tu historial. El subtotal usa los precios personales y las referencias que guardaste. La muestra incluida lleva su fecha y zona. El catálogo completo, la evolución de precios, la comparación de canastas, la consulta de códigos y los aportes necesitan el servidor. Para compartir un precio, abre el formulario y confirma el envío con conexión.
 
@@ -128,9 +128,10 @@ GitHub Actions construye las imágenes, verifica HTTP y ejecuta las pruebas de P
 
 ### Comparar y comprar
 
-1. Con la lista vacía, pulsa **Usar canasta de ejemplo**. Incluye un kilo de papa, tomate y manzana por producto en supermercado ($6.779). Con + y − ajustas múltiplos enteros de cada presentación.
-2. Autoriza el cambio a plátano en la manzana y elige **Menor huella**. Ingresa 4000 y pulsa **Comparar canastas**. El mínimo es $4.050 y faltan $50. Con 4100 se propone plátano. Con 4300 se conserva la manzana y el total baja a $4.250. Fijar un producto conserva también su canal.
-3. Pulsa **Aceptar propuesta** para actualizar la lista o **Conservar original** para descartarla. En **Modo supermercado**, marca las compras. Al recargar, vuelve a entrar al modo para ver las marcas guardadas.
+1. Pulsa **Probar con un ejemplo** en la portada o en **Cómo funciona**. La simulación usa un kilo de papa, tomate y manzana por producto en supermercado ($6.779). Conserva tu lista personal y se descarta al salir.
+2. Autoriza el cambio a plátano en las opciones de la manzana y pulsa **Optimizar mi lista** con $4.300. Elige las tarjetas para revisar los cuatro perfiles. **Menor precio** propone plátano por un total de $4.050 (3,41 kg CO₂e). **Equilibrado** y **Menor huella** conservan la manzana por $4.250 (2,98 kg CO₂e).
+3. Pulsa **Mantener mi lista** y vuelve a optimizar con $4.000. El mínimo es $4.050 y faltan $50. **Salir del ejemplo** vuelve a tu lista sin guardar comparaciones ni compras.
+4. Para trabajar con tu lista personal, agrega referencias desde el catálogo. En **Opciones** puedes editar el precio, fijar el producto y canal o permitir sustituciones compatibles. Después de optimizar, pulsa **Aplicar cambios a mi lista** y luego **Marcar productos**. Al recargar, vuelve a entrar al marcado para ver las marcas guardadas.
 
 También puedes priorizar el menor precio o la feria libre. Se comparan referencias de una misma zona y semana. Las líneas con precio personal se mantienen fijas y se descuentan del presupuesto en el dispositivo. Completa los precios pendientes antes de comparar. Si una referencia antigua carece de datos de origen, vuelve a agregarla desde el catálogo. La comparación requiere conexión con la API.
 
@@ -138,7 +139,7 @@ En [Swagger UI](http://localhost:8000/docs) abre `POST /api/optimizations`, puls
 
 ### Revisar el historial
 
-Usa **Guardar simulación** para conservar una propuesta sin cambiar la lista. **Aceptar propuesta** o **Aceptar solo este cambio** guardan la opción elegida como pendiente. Después de comprar, abre **Historial** y pulsa **Confirmar compra** en ese registro. Las marcas del modo supermercado funcionan de forma independiente.
+Usa **Guardar comparación** para conservar una propuesta sin cambiar la lista. **Aplicar cambios a mi lista** o **Aceptar solo este cambio** guardan la opción elegida como pendiente. Después de comprar, abre **Historial** y pulsa **Registrar compra realizada** en ese registro. Se registra la instantánea aceptada, aunque la lista actual haya cambiado o queden productos sin marcar. **Deshacer registro** revierte los totales y conserva la comparación.
 
 El panel suma el ahorro estimado frente a la línea base y la variación de huella en las líneas comparables de las compras confirmadas. Puedes filtrar por fecha, ver las referencias guardadas y borrar registros. Los datos quedan en este navegador y se pierden al borrar el almacenamiento del sitio.
 
@@ -156,3 +157,4 @@ Para la evolución semanal, Codex implementó la consulta y la vista del catálo
 
 Para la aplicación instalable y el uso sin conexión, Codex diseñó e implementó el ciclo de la caché, el estado de conexión y la recuperación del catálogo. También documentó sus límites y verificó el flujo en Chrome.
 
+Codex implementó la comparación de perfiles, la simulación temporal, la edición compacta y el registro reversible. La validación local incluye pruebas de equivalencia con el cálculo individual y recorridos de navegador.

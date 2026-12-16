@@ -153,25 +153,42 @@ def explain(option, group, line, weights, has_factors):
     return reasons or ["Las otras opciones tienen un mejor indicador en alguna prioridad del perfil."]
 
 
-def optimize(engine, basket: Basket) -> Result:
+def prepare(engine, basket: Basket):
     with engine.connect() as connection:
         rows = connection.execute(QUERY, {
             "region_id": basket.region_id, "sector": basket.sector,
             "week": basket.week, "channels": basket.channels,
         }).mappings().all()
 
-    weights = basket.economy, basket.environment, basket.fair
-    groups = []
-    unavailable = []
+    candidates = []
     for index, line in enumerate(basket.lines, 1):
         try:
-            options = options_for(line, rows)
+            candidates.append(options_for(line, rows))
         except ValueError as error:
             raise HTTPException(422, f"Línea {index}. {error}") from error
-        if any(o.impact is None for o in options):
-            unavailable.append(index)
-        groups.append(score_group(options, weights))
+    return candidates
 
+
+PROFILES = {
+    "Menor precio": (100, 0, 0),
+    "Equilibrado": (50, 30, 20),
+    "Menor huella": (0, 100, 0),
+    "Preferir feria libre": (0, 0, 100),
+}
+
+
+def optimize(engine, basket: Basket) -> Result:
+    return solve(basket, prepare(engine, basket), (basket.economy, basket.environment, basket.fair))
+
+
+def compare_profiles(engine, basket: Basket) -> dict[str, Result]:
+    candidates = prepare(engine, basket)
+    return {name: solve(basket, candidates, weights) for name, weights in PROFILES.items()}
+
+
+def solve(basket, candidates, weights):
+    unavailable = [i for i, group in enumerate(candidates, 1) if any(o.impact is None for o in group)]
+    groups = [score_group(options, weights) for options in candidates]
     original = summarize([group[0] for group in groups])
     minima = [min(option.cost for option in group) for group in groups]
     cheapest_total = sum(minima)

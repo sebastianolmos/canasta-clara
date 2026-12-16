@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
-import { pesos } from './api'
+import { pesos, regions } from './api'
 import { alternative, example, type Source } from './basket'
 import { Planner } from './Planner'
 import type { useHistory } from './history'
@@ -40,8 +40,9 @@ function readList(): Line[] {
   return lines
 }
 
-export function useList() {
+export function useList(demo = false) {
   const [state, setState] = useState(() => {
+    if (demo) return { lines: example(), failed: false }
     try { return { lines: readList(), failed: false } }
     catch { return { lines: [] as Line[], failed: true } }
   })
@@ -50,6 +51,7 @@ export function useList() {
   const [conflict, setConflict] = useState<{ draft?: Line }>()
 
   useEffect(() => {
+    if (demo) return
     function sync(event: Event) {
       if (event instanceof StorageEvent && event.key && event.key !== key) return
       if (pending.current) return
@@ -66,12 +68,13 @@ export function useList() {
       window.removeEventListener('pageshow', sync)
       window.removeEventListener('online', sync)
     }
-  }, [])
+  }, [demo])
 
   function commit(change: (current: Line[]) => Line[] | undefined, draft?: Line) {
     // Keep controlled inputs responsive while another tab owns the write lock.
     const preview = change(state.lines) ?? state.lines
     setState({ ...state, lines: preview })
+    if (demo) return Promise.resolve(true)
     pending.current++
     function write() {
       let lines = preview
@@ -98,11 +101,6 @@ export function useList() {
 
   function save(lines: Line[]) {
     return commit(current => JSON.stringify(current) === JSON.stringify(state.lines) ? lines : undefined)
-  }
-
-  function addExample() {
-    const items = example()
-    void commit(current => [...current, ...items])
   }
 
   function add(entry: Entry) {
@@ -145,7 +143,7 @@ export function useList() {
     setConflict(undefined)
   }
 
-  return { ...state, add, addExample, save, update, conflict, recover, dismiss: () => setConflict(undefined) }
+  return { ...state, add, save, update, conflict, recover, dismiss: () => setConflict(undefined) }
 }
 
 export function PriceInput({ price, onChange }: {
@@ -162,14 +160,7 @@ export function PriceInput({ price, onChange }: {
   </label>
 }
 
-export function ShoppingList({ lines, addExample, save, update, conflict, recover, dismiss, failed, record, records, available }: ReturnType<typeof useList> & {
-  records: ReturnType<typeof useHistory>['records']
-  record: ReturnType<typeof useHistory>['save']
-  available: boolean
-}) {
-  const [shopping, setShopping] = useState(false)
-  const [notice, setNotice] = useState('')
-  const checked = lines.filter(line => line.checked).length
+export function listSummary(lines: Line[]) {
   let subtotal = 0
   let pending = 0
   for (const line of lines) {
@@ -177,17 +168,47 @@ export function ShoppingList({ lines, addExample, save, update, conflict, recove
     if (price === undefined) pending++
     else subtotal += price * line.count
   }
+  return { subtotal, pending }
+}
 
-  const proposal = records.find(item => item.id === notice)
-  return <aside id="lista">
-    <h2>Mi lista</h2>
-    <p>{failed ? 'No pudimos acceder al almacenamiento. Los cambios podrían perderse.' :
-      'Se guarda solo en este navegador.'}</p>
+export function ShoppingList({ lines, demo, save, update, conflict, recover, dismiss, failed, record, records, available }: ReturnType<typeof useList> & {
+  demo?: boolean
+  records: ReturnType<typeof useHistory>['records']
+  record: ReturnType<typeof useHistory>['save']
+  available: boolean
+}) {
+  const [shopping, setShopping] = useState(false)
+  const [notice, setNotice] = useState('')
+  const checked = lines.filter(line => line.checked).length
+  const { subtotal, pending } = listSummary(lines)
+  const proposal = records.find(item => item.id === notice) ??
+    records.find(item => item.acceptedAt && !item.confirmedAt)
+  const context = lines.find(line => line.source && !line.price)?.source
+  return <aside id={demo ? 'ejemplo' : 'lista'} tabIndex={-1}>
+    <div className="row"><h2>{demo ? 'Lista de ejemplo' : 'Mi lista'}</h2>
+      {!demo && <a href="#catalogo" onClick={event => {
+        const product = document.querySelector<HTMLButtonElement>('.product[aria-expanded=true]')
+        if (product) {
+          event.preventDefault()
+          product.focus()
+          product.scrollIntoView({ block: 'center' })
+        }
+      }}>Volver al catálogo</a>}
+    </div>
+    {!demo && <small>{failed ? 'No pudimos acceder al almacenamiento. Los cambios podrían perderse.' :
+      'Se guarda solo en este navegador.'}</small>}
+    {context && <small>ODEPA · {regions[context.region_id]} · {context.sector} · {context.week}</small>}
     {!available && lines.some(line => line.reference !== undefined && line.price === undefined) &&
       <p>El subtotal usa referencias guardadas. Los precios pueden haber cambiado.</p>}
     {notice === 'failed' && <p role="alert">Propuesta aceptada. El navegador no pudo guardarla en el historial.</p>}
-    {proposal?.acceptedAt && <p role="status">{proposal.confirmedAt ? 'Compra registrada en el historial.' :
-      'Propuesta aceptada. Confirma la compra desde el historial cuando la hagas.'}</p>}
+    {proposal?.acceptedAt && <a href={`#registro-${proposal.id}`} onClick={event => {
+      if (!document.getElementById(`registro-${proposal.id}`)) {
+        event.preventDefault()
+        document.getElementById('historial')?.focus()
+      }
+    }}>
+      {proposal.confirmedAt ? 'Compra registrada en el historial' : 'Revisar propuesta pendiente y registrar compra'}
+    </a>}
     {conflict && <div role="alert">
       La lista cambió en otra pestaña. Revisa la versión actual y repite la acción si corresponde.
       {conflict.draft && <button onClick={recover}>Agregar mi versión de {conflict.draft.name} como copia</button>}
@@ -195,13 +216,13 @@ export function ShoppingList({ lines, addExample, save, update, conflict, recove
     </div>}
     {!lines.length ? <>
       <p>Abre un producto para agregarlo o ingresa uno manualmente.</p>
-      <button className="action" onClick={addExample}>Usar canasta de ejemplo</button>
-      <small>Papa, tomate y manzana · RM Centro · 7–11 dic 2026</small>
-    </> : <button className="action" onClick={() => setShopping(!shopping)}>
-      {shopping ? 'Editar lista' : 'Modo supermercado'}
+    </> : <button className="action light" onClick={() => setShopping(!shopping)}>
+      {shopping ? 'Volver a editar' : 'Marcar productos'}
     </button>}
-    {shopping && <div className="row">
-      <strong aria-live="polite">{checked === lines.length ? 'Compra completa' : `${checked} de ${lines.length} listos`}</strong>
+    {shopping && !demo && <p>Marca los productos mientras compras. Al terminar, puedes registrar tu compra para seguir tu ahorro estimado. Canasta Clara no realiza pedidos ni pagos.</p>}
+    {shopping && !demo && !proposal && <small>Para registrar una compra, primero aplica una propuesta desde la edición.</small>}
+    {shopping && lines.length > 0 && <div className="row">
+      <strong aria-live="polite">{checked === lines.length ? 'Todos los productos marcados' : `${checked} de ${lines.length} listos`}</strong>
       <button className="light" disabled={!checked}
         onClick={() => save(lines.map(line => ({ ...line, checked: false })))}>Desmarcar todo</button>
     </div>}
@@ -217,45 +238,50 @@ export function ShoppingList({ lines, addExample, save, update, conflict, recove
           </span>
         </label>
       </article>
-      return <article key={line.id}>
-        <div className="row">
-          <strong>{line.name}</strong>
-          <button className="light" aria-label={`Quitar ${line.name}`}
-            onClick={() => update(line)}><Trash2 size={17} /></button>
-        </div>
-        <small>{line.unit} · {line.origin}</small>
-        {line.reference && <small>
-          {line.community ? 'Referencia colaborativa por presentación' : 'Referencia por presentación'}
-          {' · '}{pesos.format(line.reference)}
-          {line.community && line.price !== undefined && ' (reemplazada por tu precio personal)'}
-        </small>}
-        <PriceInput price={line.price} onChange={price => update(line, { price })} />
-        {line.source && !line.price && <>
-          <label className="check"><input type="checkbox" checked={!!line.locked}
-            onChange={() => update(line, { locked: !line.locked, swap: false })} />Fijar producto y canal</label>
-          {swap && !line.locked && <label className="check"><input type="checkbox" checked={!!line.swap}
-            onChange={() => update(line, { swap: !line.swap })} />Permitir cambio a {swap}</label>}
-        </>}
+      return <article key={line.id} aria-label={line.name}>
+        <strong>{line.name}</strong>
+        <small>{line.unit} · {line.source?.channel ?? line.origin}</small>
         <div className="row">
           <div className="counter">
-            <button className="light" aria-label="Restar una presentación" disabled={line.count === 1}
+            <button className="light" aria-label={`Restar una presentación de ${line.name}`} disabled={line.count === 1}
               onClick={() => update(line, { count: line.count - 1, checked: false })}>−</button>
             {line.count}
-            <button className="light" aria-label="Sumar una presentación" disabled={line.count === 999}
+            <button className="light" aria-label={`Sumar una presentación de ${line.name}`} disabled={line.count === 999}
               onClick={() => update(line, { count: line.count + 1, checked: false })}>+</button>
           </div>
           <strong>{price ? pesos.format(price * line.count) : 'Sin precio'}</strong>
         </div>
+        <details open={demo && !!swap}>
+          <summary aria-label={`Opciones de ${line.name}`}>Opciones
+            {line.price && ' · Precio propio'}{!line.price && line.locked && ' · Fijado'}
+            {!line.price && line.swap && ' · Cambio permitido'}
+          </summary>
+          {line.source && <small>{line.origin}</small>}
+          {line.reference && <small>
+            {line.community ? 'Referencia colaborativa por presentación' : 'Referencia por presentación'}
+            {' · '}{pesos.format(line.reference)}
+            {line.community && line.price !== undefined && ' (reemplazada por tu precio personal)'}
+          </small>}
+          <PriceInput price={line.price} onChange={price => update(line, { price })} />
+          {line.source && !line.price && <>
+            <label className="check"><input type="checkbox" checked={!!line.locked}
+              onChange={() => update(line, { locked: !line.locked, swap: false })} />Fijar producto y canal</label>
+            {swap && !line.locked && <label className="check"><input type="checkbox" checked={!!line.swap}
+              onChange={() => update(line, { swap: !line.swap })} />Permitir cambio a {swap}</label>}
+          </>}
+          <button className="light" aria-label={`Quitar ${line.name}`}
+            onClick={() => update(line)}><Trash2 size={17} /> Quitar</button>
+        </details>
       </article>
     })}
     {lines.length > 0 && <>
-      <div className="row total"><strong>Subtotal</strong>
+      <div className="row total"><strong>{shopping ? 'Total estimado' : 'Subtotal'}</strong>
         <strong>{subtotal ? pesos.format(subtotal) : 'Pendiente'}</strong>
       </div>
       {pending > 0 && <small>Sin incluir {pending} {pending === 1 ? 'producto sin precio' : 'productos sin precio'}.</small>}
     </>}
     <div hidden={shopping || !lines.length}>
-      <Planner lines={lines} subtotal={subtotal} pending={pending} save={save} available={available} record={(value, accepted) => {
+      <Planner demo={demo} lines={lines} subtotal={subtotal} pending={pending} save={save} available={available} record={(value, accepted) => {
         const saved = record(value, accepted)
         if (accepted) setNotice(saved ? value.id : 'failed')
         return saved

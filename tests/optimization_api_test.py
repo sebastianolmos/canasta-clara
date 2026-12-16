@@ -184,3 +184,39 @@ def test_invalid(client, basket):
                    dict(description="Marca"), dict(price=50)):
         line = {**basket["lines"][0], **change}
         assert client.post(URL, json={**basket, "lines": [line]}).status_code == 422
+
+
+@pytest.mark.parametrize("case", ["reference", "locked", "missing", "infeasible", "tie"])
+def test_profiles_share_candidates(client, basket, case, monkeypatch):
+    from backend import optimizations
+
+    if case == "locked":
+        basket["lines"][-1]["locked"] = True
+    if case == "missing":
+        basket["lines"][0].update(description="Ajo|Chino|Primera", unit="$/unidad",
+                                  measure="unit", quantity=1)
+    if case == "infeasible":
+        basket["budget_clp"] = 4000
+    if case == "tie":
+        basket["lines"] = basket["lines"][:1] * 2
+        basket["budget_clp"] = 7000
+
+    calls = []
+    prepare = optimizations.prepare
+
+    def counted(*args):
+        calls.append(1)
+        return prepare(*args)
+
+    monkeypatch.setattr(optimizations, "prepare", counted)
+    results = client.post(URL + "/profiles", json=basket).json()
+    assert len(calls) == 1
+    assert len(results) == 4
+    for name, (economy, environment, fair) in optimizations.PROFILES.items():
+        basket.update(economy=economy, environment=environment, fair=fair)
+        assert results[name] == client.post(URL, json=basket).json()
+    if case == "reference":
+        for name, total, impact in [("Menor precio", 4050, 3.41), ("Equilibrado", 4250, 2.98),
+                                    ("Menor huella", 4250, 2.98)]:
+            assert results[name]["proposal"]["total_clp"] == total
+            assert results[name]["proposal"]["kg_co2e"] == impact

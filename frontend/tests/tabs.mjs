@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
-import { compareBasket, isolate } from './helpers.mjs'
+import { addSample, compareBasket, isolate } from './helpers.mjs'
 
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
@@ -14,7 +14,7 @@ try {
   await Promise.all(pages.map(async page => {
     await isolate(page)
     await page.goto(process.env.E2E_URL || 'http://localhost:5173')
-    await button(page, 'Usar canasta de ejemplo').waitFor()
+    await button(page, 'Probar con un ejemplo').waitFor()
   }))
   await button(b, 'Ingreso manual').click()
   await b.locator('[name=name]').fill('Pan')
@@ -27,32 +27,37 @@ try {
     }))
   }))
   await holdWrites()
-  await button(a, 'Usar canasta de ejemplo').click()
+  await addSample(a)
   await button(b, 'Agregar a mi lista').click()
-  await a.evaluate(() => window.releaseList())
+  await a.evaluate(() => {
+    window.releaseList()
+    return navigator.locks.request('canasta-clara.lista.v1', () => {})
+  })
   for (const page of pages) {
-    await lines(page).nth(3).waitFor()
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('canasta-clara.lista.v1')).length === 4)
     await page.reload()
     await lines(page).nth(3).waitFor()
     assert.equal(await lines(page).count(), 4)
   }
+  await lines(b).last().locator('summary').click()
   await button(b, 'Quitar Pan').click()
   await button(a, 'Quitar Pan').waitFor({ state: 'detached' })
   await a.getByLabel('Presupuesto').fill('7000')
   await compareBasket(a)
-  await button(a, 'Aceptar propuesta').waitFor()
-  await button(b, 'Sumar una presentación').first().click()
-  await button(a, 'Aceptar propuesta').waitFor({ state: 'detached' })
+  await button(a, 'Aplicar cambios a mi lista').waitFor()
+  await b.getByRole('button', { name: /Sumar una presentación/ }).first().click()
+  await button(a, 'Aplicar cambios a mi lista').waitFor({ state: 'detached' })
   await context.setOffline(true)
-  await button(b, 'Modo supermercado').click()
+  await button(b, 'Marcar productos').click()
   await lines(b).first().getByRole('checkbox').check()
-  await button(a, 'Modo supermercado').click()
+  await button(a, 'Marcar productos').click()
   await a.getByText('1 de 3 listos').waitFor()
   await context.setOffline(false)
-  for (const page of pages) await button(page, 'Editar lista').click()
+  for (const page of pages) await button(page, 'Volver a editar').click()
 
   // Both editors start from the same revision before either can persist.
   await holdWrites()
+  for (const page of pages) await lines(page).first().locator('summary').click()
   await price(a).fill('1000')
   await price(b).fill('2000')
   await a.evaluate(() => window.releaseList())
@@ -69,6 +74,7 @@ try {
     localStorage.setItem(key, JSON.stringify(saved.map(({ id, ...line }) => line)))
   })
   await a.reload()
+  await lines(a).first().locator('summary').click()
   await price(a).fill('1500')
   await a.waitForFunction(() => {
     const saved = JSON.parse(localStorage.getItem('canasta-clara.lista.v1'))

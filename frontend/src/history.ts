@@ -114,7 +114,11 @@ export function useHistory() {
       { ...record, confirmedAt: new Date().toISOString() } : record)
   }
 
+  function undo(id: string) {
+    return persist(id, record => record?.confirmedAt ? { ...record, confirmedAt: undefined } : record)
+  }
+
   function remove(id: string) { return persist(id, () => undefined) }
 
-  return { ...state, save, confirm, remove }
+  return { ...state, save, confirm, undo, remove }
 }

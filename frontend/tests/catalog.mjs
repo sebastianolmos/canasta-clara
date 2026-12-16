@@ -1,4 +1,4 @@
-import { compareBasket, isolate } from './helpers.mjs'
+import { addSample, compareBasket, isolate } from './helpers.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
@@ -17,12 +17,16 @@ try {
   })
   const waitMessage = /Vuelve a intentar en 7 segundos/
   const storageKey = 'canasta-clara.lista.v1'
-  const savedList = () => page.evaluate(key => localStorage.getItem(key), storageKey)
+  // Read after pending writes from the optimistic list editor.
+  const savedList = () => page.evaluate(key =>
+    navigator.locks.request(key, () => localStorage.getItem(key)), storageKey)
 
   // Edit the sample during an outage, then recover through the visible retry button.
   await page.route('**/api/coverage', route => route.abort())
   await page.goto(process.env.E2E_URL || 'http://localhost:5173')
   await page.getByText(/Muestra local/).waitFor()
+  const filters = page.locator('.filter-panel:not([open]) summary')
+  await filters.click()
   const region = page.getByLabel('Región')
   assert.equal(await region.inputValue(), '13')
   await region.selectOption({ label: 'Todas las regiones' })
@@ -31,7 +35,7 @@ try {
   await page.getByLabel('Buscar alimento').fill('papa asterix')
   await page.locator('.product').getByText('Metropolitana de Santiago · Centro', { exact: true }).click()
   await button('Agregar de Feria libre').click()
-  await button('Sumar una presentación').click()
+  await page.getByRole('button', { name: /Sumar una presentación/ }).click()
   await inList('$2.200')
   const { region_id, sector, week } = JSON.parse(await savedList())[0].source
   assert.deepEqual([region_id, sector, week], [13, 'Centro', '2026-12-07'])
@@ -47,12 +51,14 @@ try {
   await button('Reintentar').click()
   await page.getByText(/Muestra local/).waitFor({ state: 'hidden' })
   await inList('$2.200')
+  await list.locator('article summary').first().click()
   await list.locator('[name=price]').fill('1250')
   await inList('$2.500')
   await page.reload()
   await inList('$2.500')
   await page.getByText(/Muestra local/).waitFor({ state: 'hidden' })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360)
+  await filters.click()
   await region.selectOption('0')
   await page.getByText('Cobertura ODEPA de esta semana · 1 región con observaciones').waitFor()
   const nationwide = page.waitForResponse(response => response.ok() &&
@@ -113,10 +119,10 @@ try {
     await page.evaluate(() => localStorage.clear())
     await page.reload()
     await page.getByLabel('Buscar alimento').fill('papa asterix')
-    const help = button('Cómo usar')
-    const guide = page.getByRole('dialog', { name: 'Cómo usar Canasta Clara' })
+    const help = button('Cómo funciona')
+    const guide = page.getByRole('dialog', { name: 'Prueba Canasta Clara en un minuto' })
     await help.press('Enter')
-    await guide.getByText(/Usar canasta de ejemplo/).first().waitFor()
+    await guide.getByText(/Probar con un ejemplo/).first().waitFor()
     await button('Cerrar').click()
     assert.ok(await help.evaluate(el => el.matches(':focus')))
     const credit = page.getByRole('contentinfo').getByRole('link')
@@ -199,15 +205,15 @@ try {
     assert.equal(await savedList(), beforeSeries)
     await evolution.press('Enter')
     const budget = list.getByLabel('Presupuesto')
-    const calculate = button('Comparar canastas')
+    const calculate = button('Optimizar mi lista')
     await budget.fill('1100')
     const beforeComparison = await savedList()
-    await page.route('**/api/optimizations', quota('Demasiadas solicitudes para comparar canastas.'), { times: 1 })
+    await page.route('**/api/optimizations/profiles', quota('Demasiadas solicitudes para comparar canastas.'), { times: 1 })
     await calculate.click()
     await list.getByRole('alert').filter({ hasText: waitMessage }).waitFor()
     assert.equal(await savedList(), beforeComparison)
     assert.equal(await budget.inputValue(), '1100')
-    await page.route('**/api/optimizations', route => route.fulfill({
+    await page.route('**/api/optimizations/profiles', route => route.fulfill({
       status: 503, json: { detail: 'Catálogo temporalmente fuera de servicio' },
       headers: { 'Access-Control-Allow-Origin': '*' },
     }), { times: 1 })
@@ -215,16 +221,17 @@ try {
     await inList('Catálogo temporalmente fuera de servicio')
     await compareBasket(page)
     await inList('Propuesta · $1.100')
-    await button('Aceptar propuesta').click()
-    await button('Modo supermercado').click()
+    await button('Aplicar cambios a mi lista').click()
+    await button('Marcar productos').click()
     await list.getByRole('checkbox').press('Space')
-    await inList('Compra completa')
+    await inList('Todos los productos marcados')
     await page.reload()
-    await button('Modo supermercado').click()
-    await inList('Compra completa')
-    await button('Editar lista').click()
+    await button('Marcar productos').click()
+    await inList('Todos los productos marcados')
+    await button('Volver a editar').click()
+    await list.locator('article summary').first().click()
     await list.getByRole('button', { name: /Quitar Papa/ }).click()
-    await button('Usar canasta de ejemplo').click()
+    await addSample(page)
     await inList('$6.779')
     await page.getByLabel('Buscar alimento').fill('papa asterix')
     await help.press('Space')
@@ -241,7 +248,8 @@ try {
     const bananaOption = list.getByRole('button', { name: /Probar Plátano.*Feria libre/ })
     await appleOptions.press('Enter')
     assert.equal(await bananaOption.count(), 0)
-    await button('Conservar original').click()
+    await button('Mantener mi lista').click()
+    await list.locator('article summary').last().click()
     await list.getByLabel(/Permitir cambio/).check()
     const priority = list.getByLabel('Prioridad')
     for (const [label, weights, total] of [
@@ -255,13 +263,13 @@ try {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
       }
       const request = page.waitForRequest(r =>
-        r.method() === 'POST' && r.url().endsWith('/api/optimizations'))
+        r.method() === 'POST' && r.url().endsWith('/api/optimizations/profiles'))
       await compareBasket(page)
       const { economy, environment, fair } = (await request).postDataJSON()
       assert.deepEqual([economy, environment, fair], weights)
       await inList(`Propuesta · ${total}`)
       assert.equal(await list.getByText(/Cambio autorizado a Plátano/).count(), label === 'Equilibrado' ? 0 : 1)
-      await button('Conservar original').click()
+      await button('Mantener mi lista').click()
     }
     await priority.selectOption({ label: 'Menor huella' })
     await budget.fill('4000')
@@ -269,12 +277,13 @@ try {
     await inList('Mínimo $4.050 · Faltan $50')
     await appleOptions.click()
     await bananaOption.waitFor()
-    assert.equal(await button('Aceptar propuesta').count(), 0)
+    assert.equal(await button('Aplicar cambios a mi lista').count(), 0)
+    await button('Mantener mi lista').click()
     await budget.fill('4100')
     await compareBasket(page)
     await inList('Propuesta · $4.050')
     await list.getByText(/Cambio autorizado a Plátano/).waitFor()
-    await button('Conservar original').click()
+    await button('Mantener mi lista').click()
     await inList('$6.779')
     await budget.fill('4300')
     await compareBasket(page)
@@ -285,8 +294,10 @@ try {
     await bananaOption.click()
     await inList('Propuesta · $4.050')
     await inList('Propuesta con tu elección fijada.')
+    await button('Quitar elección').click()
+    await inList('Propuesta · $4.250')
     assert.equal(await savedList(), beforeChoices)
-    await button('Conservar original').click()
+    await button('Mantener mi lista').click()
     assert.equal(await savedList(), beforeChoices)
 
     await compareBasket(page)
@@ -311,8 +322,11 @@ try {
     await compareBasket(page)
     await inList('Propuesta · $4.250')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    await button('Mantener mi lista').click()
+    await list.locator('article summary').last().click()
     await list.getByLabel(/Fijar producto/).last().check()
-    assert.equal(await button('Aceptar propuesta').count(), 0)
+    assert.equal(await button('Aplicar cambios a mi lista').count(), 0)
+    await list.locator('article summary').first().click()
     await list.locator('[name=price]').first().fill('1234')
     const request = page.waitForRequest(r => r.method() === 'POST')
     await compareBasket(page)
@@ -323,7 +337,7 @@ try {
     assert.equal(body.lines[1].locked, true)
     assert.equal(body.lines[1].allow_fruit_swap, false)
     assert.ok(!JSON.stringify(body).includes('1234'))
-    await list.getByText(/Mínimo .*Faltan/).waitFor()
+    await list.locator('p').filter({ hasText: /Mínimo .*Faltan/ }).waitFor()
     console.log('Compra, ranking y aceptación individual verificados a', width)
   }
 
@@ -337,10 +351,10 @@ try {
   await page.reload()
   let comparisonRequests = 0
   page.on('request', request => {
-    if (request.url().endsWith('/api/optimizations')) comparisonRequests++
+    if (request.url().endsWith('/api/optimizations/profiles')) comparisonRequests++
   })
   await list.getByLabel('Presupuesto').fill('4300')
-  await button('Comparar canastas').click()
+  await button('Optimizar mi lista').click()
   await list.getByText('Usa referencias de la misma región, sector y semana o asigna precios personales.').waitFor()
   assert.equal(comparisonRequests, 0)
   assert.equal(await savedList(), mixedList)

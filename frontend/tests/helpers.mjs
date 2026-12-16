@@ -11,8 +11,8 @@ export async function isolate(page) {
 export async function compareBasket(page) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const response = page.waitForResponse(r =>
-      r.request().method() === 'POST' && r.url().endsWith('/api/optimizations'))
-    await page.getByRole('button', { name: 'Comparar canastas', exact: true }).click()
+      r.request().method() === 'POST' && r.url().endsWith('/api/optimizations/profiles'))
+    await page.getByRole('button', { name: 'Optimizar mi lista', exact: true }).click()
     const res = await response
     if (res.ok()) return res.request().postDataJSON()
     const alert = page.locator('#lista [role=alert]').first()
@@ -22,5 +22,14 @@ export async function compareBasket(page) {
       throw new Error(`HTTP ${res.status()} · ${(await alert.allTextContents()).join(' ') || await res.text()}`)
     }
     await delay(seconds * 1000)
+  }
+}
+
+export async function addSample(page) {
+  for (const variety of ['Asterix', 'Larga vida', 'Fuji royal']) {
+    await page.getByLabel('Buscar alimento').fill(variety)
+    await page.getByText(/Muestra local/).waitFor({ state: 'hidden' })
+    await page.locator('.product').filter({ hasText: variety }).first().click()
+    await page.getByRole('button', { name: 'Agregar de Supermercado' }).click()
   }
 }
