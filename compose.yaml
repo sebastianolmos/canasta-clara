@@ -23,6 +23,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://reader:local_reader@db/postgres
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+      OFF_USER_AGENT: ${OFF_USER_AGENT:-CanastaClara/0.2 (https://github.com/sebastianolmos/canasta-clara)}
     depends_on:
       db:
         condition: service_healthy
@@ -35,11 +36,9 @@ services:
       retries: 6
 
   web:
-    depends_on:
-      api:
-        condition: service_healthy
     build:
-      context: frontend
+      context: .
+      dockerfile: frontend/Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
     ports:

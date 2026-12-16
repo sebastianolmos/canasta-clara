@@ -9,3 +9,8 @@
 !tests/*.py
 !scripts/prepare.py
 !data/sample.json
+!frontend/package*.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/eslint.config.js
+!frontend/src/**

@@ -14,6 +14,14 @@ jobs:
         run: docker compose up --build -d --wait --wait-timeout 120
       - name: Check Python and PostgreSQL
         run: docker compose run --build --rm test
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check shopping list and provider failures in Chrome
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run test:e2e
       - name: Verify HTTP and persistence
         run: |
           curl -fsS http://localhost:5173/ | grep -q 'Canasta Clara'

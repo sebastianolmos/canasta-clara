@@ -12,24 +12,32 @@ El índice principal comienza con mercado y semana para recuperar candidatos ant
 
 ## Consulta de precios
 
-React y TypeScript consumen `GET /api/catalog`. La consulta SQLAlchemy empareja por presentación, región, sector y fechas los promedios en CLP de feria libre y supermercado. Por ahora se fija el período del 7 al 11 de diciembre de 2026 en RM Centro, incluso al cargar el histórico. Si falta un canal se omite el par. Sin coincidencias se devuelve una lista vacía. FastAPI valida las respuestas con Pydantic y publica el contrato en `/openapi.json`.
+`GET /api/coverage` agrupa las semanas observadas por región, sector y canal. Se excluyen mercados mayoristas y presentaciones cuyo paquete mínimo supera la cantidad cotizada. El catálogo es inmutable durante la ejecución. La API conserva la cobertura en memoria hasta reiniciar el proceso.
 
-`GET /api/health` comprueba la lectura de al menos un precio. Los fallos de acceso a PostgreSQL producen HTTP 503 sin exponer la cadena de conexión. El navegador limita la espera a diez segundos y ofrece reintento.
+`GET /api/catalog` acepta `region_id`, `sector`, `week`, `channel`, `q`, `page` y `size`. Por defecto compara feria libre y supermercado de RM Centro en la semana del 7 de diciembre de 2026. Solo empareja observaciones de la misma presentación y fechas. Seleccionar un canal permite ver también los productos sin par. Las cotizaciones incluyen mínimos, máximos y promedios en CLP. Sin coincidencias se devuelve una lista vacía.
 
-Compose arranca PostgreSQL 17 con un volumen persistente y monta los datos en modo de solo lectura. El inicializador ejecuta el importador transaccional solo al crear el clúster. Después concede al rol local de la API acceso de lectura al esquema. La comprobación por TCP espera a que termine la carga. La API arranca cuando la base está lista y Nginx sirve el build de Vite cuando responde la API.
+SQLAlchemy limita primero por mercado y semana. Con 429 presentaciones en el histórico completo, la búsqueda por palabras sin tildes y la paginación se resuelven en Python sobre ese corte. La API devuelve 50 elementos por defecto y hasta 100 por página. La interfaz solicita 10. FastAPI valida las respuestas con Pydantic y publica el contrato en `/openapi.json`.
+
+`GET /api/health` comprueba la lectura de al menos un precio. Los fallos de acceso a PostgreSQL producen HTTP 503 sin exponer la cadena de conexión. El navegador limita la espera a doce segundos por solicitud y reintenta la conexión inicial.
+
+Compose arranca PostgreSQL 17 con un volumen persistente y monta los datos en modo de solo lectura. El inicializador ejecuta el importador transaccional solo al crear el clúster. Después concede al rol local de la API acceso de lectura al esquema. La comprobación por TCP espera a que termine la carga. La API arranca cuando la base está lista. Nginx puede iniciar de forma independiente.
+
+## Lista local
+
+Vite incluye `data/sample.json` desde la raíz del repositorio. La muestra se identifica como RM Centro y solo se presenta para su semana y canales. Cambiar a otra zona sin cobertura mantiene disponible el ingreso personal. La conexión sustituye los resultados de búsqueda y conserva la lista.
+
+Cada línea guarda una instantánea del producto, presentación, procedencia y cantidad en `localStorage` bajo `canasta-clara.lista.v1`. Las referencias ODEPA conservan zona, canal, semana e importe original. El precio personal en CLP prevalece hasta borrarlo. El subtotal suma únicamente presentaciones con precio y señala las pendientes. Los cambios de filtro no recalculan la lista. Antes de optimizar habrá que revalidar las referencias y unidades.
 
 ## Despliegue previsto
 
-El sitio estático de Render podrá compilarse desde `frontend` con `npm ci && npm run build` y publicar `dist`. Configurar `VITE_API_URL` durante la compilación. El servicio web independiente usará `backend/Dockerfile` desde la raíz, con `PORT`, `WEB_ORIGIN` y `DATABASE_URL` en ejecución. CORS admite un único origen. Las credenciales de Compose son solo para el entorno local.
-
-En una etapa posterior el sitio podrá mostrar data/sample.json y aceptar cambios mientras arranca la API. Conservar las ediciones al conectar. Las recomendaciones personalizadas requieren respuesta del servidor. Mantener los cálculos independientes de la red.
+Para el sitio estático de Render mantener la raíz del repositorio como contexto, ejecutar `cd frontend && npm ci && npm run build` y publicar `frontend/dist`. Configurar `VITE_API_URL` durante la compilación. El servicio web independiente usará `backend/Dockerfile` desde la raíz, con `PORT`, `WEB_ORIGIN` y `DATABASE_URL` en ejecución. CORS admite un único origen. Las credenciales de Compose son solo para el entorno local.
 
 Para Supabase usar un esquema privado, conexión cifrada y credenciales de servidor. No exponer cadenas de conexión al frontend. Separar el modo de precios personales del catálogo compartido. Guardar lista, precios y preferencias solo en el navegador. Un cálculo remoto puede recibir esos importes de forma transitoria sin persistirlos ni registrarlos en logs.
 
 ## Cobertura y fallos
 
-La selección de región debe admitir las 16 regiones. Ofrecer precios personales en zonas sin observaciones y permitir elegir explícitamente otra referencia. Mostrar semanas y sectores con datos reales. Excluir por defecto mercados mayoristas, formatos de volumen y canales no seleccionados.
+`GET /api/products/{code}` permite 8, 12, 13 o 14 dígitos y consulta [Open Food Facts v3](https://openfoodfacts.github.io/openfoodfacts-server/api/) al enviar el formulario. Se valida el formato sin comprobar el dígito verificador. Las fichas pueden carecer de nombre, marca, cantidad, Nutri-Score o Green-Score. Ninguna ficha recibe precios de ODEPA. Las calificaciones provienen del proveedor y son independientes del factor de emisiones por categoría.
 
-Consultar Open Food Facts por código bajo demanda con identificación de la aplicación, límites y tiempo de espera. Una ficha externa puede carecer de precio, cantidad o factor. Permitir análisis parcial y solicitar datos faltantes. No atribuir el promedio de un alimento a un código de barras. Mantener estas fichas separadas de la distribución del catálogo.
+El adaptador usa identificación de aplicación, espera de red de cinco segundos y un máximo de 15 consultas externas por minuto por proceso. Mantiene hasta 256 resultados o ausencias por 15 minutos. Si se escala a varios procesos habrá que coordinar el límite por IP. Se distinguen código desconocido (404), límite (429), error externo (502) y espera agotada (504). El ingreso manual sigue disponible.
 
 Validar cantidades, presupuesto, tamaños de entrada y procedencia de precios. Acotar solicitudes externas y trabajo del optimizador. Devolver errores accionables y distinguir una canasta inviable de una caída del servicio.

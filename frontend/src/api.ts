@@ -1,27 +1,93 @@
+import sample from '../../data/sample.json'
+
+export interface Quote {
+  channel: string
+  low: number
+  high: number
+  mean_clp: number
+  week_end: string
+}
+
 export interface Product {
   id: number
   description: string
   category: string
   unit: string
-  feria_clp: number
-  supermercado_clp: number
+  measure: string
+  amount: number
+  pack: number
+  kg_co2e_per_kg: number | null
+  quotes: Quote[]
 }
 
 export interface Catalog {
-  source: string
-  region: string
-  sector: string
-  week_start: string
-  week_end: string
+  total: number
   items: Product[]
+}
+
+export interface Coverage {
+  region_id: number
+  sector: string
+  channel: string
+  weeks: string[]
+}
+
+export interface Label {
+  code: string
+  name: string | null
+  brands: string | null
+  quantity: string | null
+  nutrition: string | null
+  environment: string | null
 }
 
 const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
-export async function getCatalog(signal: AbortSignal): Promise<Catalog> {
-  const response = await fetch(`${baseUrl}/api/catalog`, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const timeout = AbortSignal.timeout(12000)
+  const response = await fetch(`${baseUrl}/api/${path}`, {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
-  if (!response.ok) throw new Error('Catálogo no disponible')
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    throw new Error(typeof error?.detail === 'string' ? error.detail : 'Consulta no disponible.')
+  }
   return response.json()
 }
+
+export const regions = [
+  '', 'Tarapacá', 'Antofagasta', 'Atacama', 'Coquimbo', 'Valparaíso',
+  'O’Higgins', 'Maule', 'Biobío', 'La Araucanía', 'Los Lagos', 'Aysén',
+  'Magallanes', 'Metropolitana de Santiago', 'Los Ríos', 'Arica y Parinacota', 'Ñuble',
+]
+
+export const initial = { region_id: sample.region_id, sector: sample.sector, week: sample.week_start }
+export const sampleCoverage = sample.markets.map(({ channel }) => ({
+  region_id: sample.region_id, sector: sample.sector, weeks: [sample.week_start], channel,
+}))
+export const pageSize = 10
+
+const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+
+export function samplePage(q: string, channel: string, page: number): Catalog {
+  const words = normalize(q).trim().split(/\s+/)
+  const items = sample.items.filter(item =>
+    words.every(word => normalize(item.description.replaceAll('|', ' ')).includes(word)))
+  return {
+    total: items.length,
+    items: items.slice((page - 1) * pageSize, page * pageSize).map(item => ({
+      ...item, id: Number(item.id), amount: Number(item.amount), pack: Number(item.pack),
+      kg_co2e_per_kg: item.kg_co2e_per_kg ? Number(item.kg_co2e_per_kg) : null,
+      quotes: Object.entries(item.prices).flatMap(([name, mean_clp]) => {
+        if (channel && channel !== name) return []
+        const [low, high] = item.ranges[name as keyof typeof item.ranges]
+        return [{ channel: name, mean_clp, low, high, week_end: sample.week_end }]
+      }),
+    })),
+  }
+}
+
+export const pesos = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' })
+export const dates = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+})

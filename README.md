@@ -1,6 +1,6 @@
 # Canasta Clara
 
-Compara precios promedio de alimentos en Chile por presentación y canal de venta. La primera vista muestra 44 presentaciones y 88 precios de ODEPA para feria libre y supermercado en el sector Centro de la Región Metropolitana, del 7 al 11 de diciembre de 2026. Los promedios históricos pueden diferir de los precios y la disponibilidad de cada local.
+Compara precios promedio de alimentos en Chile, consulta códigos de barras y arma una lista de compras privada. La muestra contiene 44 presentaciones y 88 precios de ODEPA para feria libre y supermercado en el sector Centro de la Región Metropolitana, del 7 al 11 de diciembre de 2026. Los promedios históricos pueden diferir de los precios y la disponibilidad de cada local.
 
 ## Inicio rápido
 
@@ -12,12 +12,21 @@ docker compose up --build
 
 La primera compilación requiere internet para descargar imágenes y dependencias. Los datos vienen en [sample.json](data/sample.json). No necesitas crear un archivo de configuración, instalar Python o Node en tu equipo ni tener cuentas externas.
 
-Abre [Canasta Clara](http://localhost:5173) cuando arranque el servicio web. Busca «Papa» con el buscador del navegador. La variedad Asterix de primera cuesta en promedio $1.100 por kilo en feria y $2.153 en supermercado.
+Abre [Canasta Clara](http://localhost:5173) cuando arranque el servicio web. Puedes editar la muestra mientras conecta la API.
+
+1. Busca «papa» y abre la ficha Asterix de primera. Compara los rangos y promedios por kilo de feria ($1.100) y supermercado ($2.153).
+2. Agrega la de feria y pulsa +. El subtotal para dos kilos es $2.200. Ingresa 1250 como precio personal y recarga la página. Debes conservar los dos kilos y el subtotal de $2.500.
+3. Elige Tarapacá y usa «Ingreso manual». Las 16 regiones admiten productos propios. Los artículos sin precio quedan pendientes y se excluyen del subtotal.
+4. En «Código de barras» consulta `7800159081409`. Si hay conexión con Open Food Facts verás los datos disponibles de la etiqueta. Prueba también `0000000000000` como ejemplo de código desconocido. Puedes completar el nombre, presentación y precio localmente.
+
+La lista y sus precios se guardan en el almacenamiento local del navegador para este sitio. Cambiar de región conserva las líneas con su origen. Quitar una línea borra también su precio personal. Si borras los datos del sitio se pierde la lista.
 
 | Dirección | Resultado esperado |
 | --- | --- |
 | [Estado](http://localhost:8000/api/health) | `{"status":"ok"}` con acceso al catálogo |
 | [Catálogo](http://localhost:8000/api/catalog) | Zona, período, fuente y 44 registros en `items` |
+| [Cobertura](http://localhost:8000/api/coverage) | Sectores, canales y semanas con observaciones |
+| [Búsqueda](http://localhost:8000/api/catalog?q=limon&page=1&size=2) | Dos de tres presentaciones de limón en la muestra |
 | [Swagger UI](http://localhost:8000/docs) | Consulta y ejecución de ambos endpoints |
 | [OpenAPI](http://localhost:8000/openapi.json) | Esquema de la API |
 
@@ -45,6 +54,9 @@ Los tres servicios deben aparecer como saludables y ambas consultas deben devolv
 | `VITE_API_URL` | URL pública de la API sin barra final, por defecto `http://localhost:8000`. Recompila el sitio tras cambiarla |
 | `DATABASE_URL` | Conexión privada de FastAPI mediante `postgresql+psycopg://`. Compose la fija en su base local |
 | `PORT` | Puerto del contenedor independiente de la API, por defecto 8000 |
+| `OFF_USER_AGENT` | Identificador de la aplicación para Open Food Facts. En un despliegue propio configura nombre, versión y correo de contacto del servicio |
+
+La consulta de etiquetas usa la [API v3 de Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api/) bajo demanda y sin clave. Solo se consulta el código. Los datos de [Open Food Facts](https://world.openfoodfacts.org/data) se ofrecen bajo ODbL y pueden estar incompletos. El catálogo y la lista funcionan sin ese proveedor.
 
 Para usar el histórico, comprueba primero que tengas los [archivos preparados](data/README.md). Detén el proyecto de muestra con `docker compose down`. Crea un archivo local `.env.history` con una línea `CATALOG_MODE=full` y ejecuta
 
@@ -53,7 +65,7 @@ docker compose --env-file .env.history -p canasta-history up --build -d --wait
 docker compose --env-file .env.history -p canasta-history exec db psql -U postgres -c "SELECT count(*) FROM catalog.prices"
 ```
 
-El corte de referencia tiene 983.191 precios. La carga puede tardar varios minutos. La vista sigue mostrando la misma semana de RM Centro. Cambiar el modo sobre un volumen inicializado conserva los datos anteriores. Para volver a la muestra ejecuta `docker compose --env-file .env.history -p canasta-history down` y luego el comando de inicio rápido.
+El corte de referencia tiene 983.191 precios. La carga puede tardar varios minutos. Cuando esté disponible, elige región, sector, semana y canal para explorar la cobertura de nueve regiones. Cambiar el modo sobre un volumen inicializado conserva los datos anteriores. Para volver a la muestra ejecuta `docker compose --env-file .env.history -p canasta-history down` y luego el comando de inicio rápido.
 
 ## Pruebas y desarrollo
 
@@ -78,7 +90,7 @@ npm run build
 npm run dev
 ```
 
-El build valida TypeScript y genera `frontend/dist`. GitHub Actions construye las imágenes, verifica HTTP, ejecuta las pruebas y repite la comprobación de datos después de recrear los contenedores.
+El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muestra en localhost:5173, Google Chrome instalado y las dependencias instaladas con `npm ci`, ejecuta `npm run test:e2e` desde `frontend`. Playwright usa un perfil temporal y simula las consultas de etiquetas. GitHub Actions construye las imágenes, verifica HTTP, ejecuta las pruebas y repite la comprobación de datos después de recrear los contenedores.
 
 ## Decisiones y alcance
 
@@ -86,8 +98,5 @@ El build valida TypeScript y genera `frontend/dist`. GitHub Actions construye la
 - [Modelo de optimización propuesto y ejemplos](docs/algorithms.md)
 - [Fuentes, atribución, preparación y controles](data/README.md)
 
-El catálogo es de solo lectura. La selección de otras zonas, las listas personales y la optimización están pendientes.
+El catálogo es de solo lectura. Las cantidades actuales son múltiplos enteros de la presentación. La optimización y las sustituciones están pendientes.
 
-## Uso de IA
-
-Se utilizó OpenAI Codex para explorar fuentes públicas y alternativas de diseño, preparar scripts de transformación y carga, implementar la API, la interfaz y la infraestructura, y redactar documentación y pruebas. Las verificaciones locales asistidas incluyeron PostgreSQL en Docker, consultas HTTP, compilación y revisión de la interfaz en Chrome a distintos anchos. El despliegue en servicios externos queda pendiente.

@@ -1,42 +1,72 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, ShoppingBasket } from 'lucide-react'
+import { ArrowUpRight, ShoppingBasket, ListChecks } from 'lucide-react'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
-import { getCatalog, type Catalog } from './api'
+import { get, initial, regions, sampleCoverage, type Coverage } from './api'
 import { PriceTable } from './PriceTable'
+import { Barcode, Manual } from './Personal'
+import { ShoppingList, useList } from './List'
 
 function App() {
-  const [catalog, setCatalog] = useState<Catalog>()
+  const list = useList()
+  const [region, setRegion] = useState(initial.region_id)
+  const [tab, setTab] = useState('Catálogo')
+  const [markets, setMarkets] = useState<Coverage[]>()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
-    getCatalog(controller.signal).then(setCatalog).catch(() => {
-      if (!controller.signal.aborted) setFailed(true)
-    })
-    return () => controller.abort()
+    let timer: number
+    async function connect(remaining: number) {
+      try {
+        const data = await get<Coverage[]>('coverage', controller.signal)
+        if (!controller.signal.aborted) setMarkets(data)
+      } catch {
+        if (controller.signal.aborted) return
+        if (remaining) timer = window.setTimeout(() => connect(remaining - 1), 3000)
+        else setFailed(true)
+      }
+    }
+    connect(5)
+    return () => { clearTimeout(timer); controller.abort() }
   }, [attempt])
 
+  const count = list.lines.reduce((n, item) => n + item.count, 0)
   return <>
     <header>
       <div className="brand"><ShoppingBasket size={34} />Canasta Clara</div>
-      <a href="https://datos.odepa.gob.cl/dataset/precios-consumidor">
-        Datos de ODEPA <ArrowUpRight size={17} />
-      </a>
+      <a href="#lista" className="list-link" aria-live="polite"><ListChecks size={18} />Mi lista ({count})</a>
     </header>
     <main>
-      <section className="intro">
+      <section>
         <h1>Precios semanales</h1>
-        <p>Compara los precios promedio de feria libre y supermercado.</p>
+        <p>Compara precios promedio y arma tu lista de compras.</p>
+        {!markets && <div role="status">{failed ?
+          <>Sin conexión al catálogo. <button className="light" onClick={() => {
+            setAttempt(attempt + 1); setFailed(false)
+          }}>Reintentar</button></> : 'Conectando al catálogo… Puedes editar tu lista.'}</div>}
+        <label>Región
+          <select value={region} onChange={e => setRegion(Number(e.target.value))}>
+            {regions.map((name, id) => name && <option key={name} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <nav aria-label="Agregar productos">
+          {['Catálogo', 'Código de barras', 'Ingreso manual'].map(value =>
+            <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>{value}</button>)}
+        </nav>
+        {tab === 'Catálogo' ?
+          <PriceTable key={region} markets={(markets ?? sampleCoverage).filter(m => m.region_id === region)}
+            online={!!markets} add={list.add} /> :
+          tab === 'Código de barras' ? <Barcode region={regions[region]} add={list.add} /> :
+            <Manual region={regions[region]} add={list.add} />}
+        <footer>
+          <a href="https://datos.odepa.gob.cl/dataset/precios-consumidor">Datos de ODEPA <ArrowUpRight size={15} /></a>
+          <small>Los promedios históricos pueden diferir del precio en cada local.</small>
+        </footer>
       </section>
-      {catalog ? <PriceTable catalog={catalog} /> : failed ?
-        <div role="alert">
-          <p>No pudimos consultar los precios. Si acabas de iniciar la aplicación, espera unos segundos.</p>
-          <button onClick={() => { setFailed(false); setAttempt(attempt + 1) }}>Reintentar</button>
-        </div>
-        : <p role="status">Consultando precios…</p>}
+      <ShoppingList {...list} />
     </main>
   </>
 }
