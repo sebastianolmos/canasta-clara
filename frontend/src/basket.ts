@@ -1,0 +1,118 @@
+import { initial, regions, samplePage, type Product, type Quote } from './api'
+import type { Line } from './List'
+
+export interface Source {
+  region_id: number
+  sector: string
+  week: string
+  channel: string
+  description: string
+  unit: string
+  measure: string
+  amount: number
+}
+
+export function entry(source: Source, reference: number) {
+  const { description, unit, channel, region_id, sector, week } = source
+  return {
+    source, reference, name: description.replaceAll('|', ' · '), unit: unit.replace('$/', ''),
+    origin: `ODEPA · ${channel} · ${regions[region_id]} · ${sector} · ${week}`,
+  }
+}
+
+export function catalogEntry(zone: typeof initial, product: Product, quote: Quote) {
+  const { description, unit, measure, amount } = product
+  return entry({ ...zone, description, unit, measure, amount, channel: quote.channel }, quote.mean_clp)
+}
+
+export function example(): Line[] {
+  return ['Papa Asterix Primera', 'Tomate Larga vida Primera', 'Manzana Fuji royal Primera']
+    .map(query => {
+      const product = samplePage(query, 'Supermercado', 1).items[0]
+      return { ...catalogEntry(initial, product, product.quotes[0]), count: 1 }
+    })
+}
+
+export function alternative(source: Source) {
+  if (source.unit !== '$/kilo' || source.measure !== 'g') return
+  if (source.description === 'Manzana|Fuji royal|Primera') return 'plátano de primera'
+  if (source.description === 'Plátano|Sin especificar|Primera') return 'manzana Fuji royal de primera'
+}
+
+export const profiles = {
+  'Menor precio': { economy: 100, environment: 0, fair: 0 },
+  'Menor huella': { economy: 0, environment: 100, fair: 0 },
+  'Preferir feria libre': { economy: 0, environment: 0, fair: 100 },
+}
+
+interface Option {
+  description: string
+  channel: string
+  purchased: number
+  cost: number
+  impact: string | null
+}
+
+interface Summary {
+  total_clp: number
+  covered_lines: number
+  kg_co2e: number | null
+  fair_percent: number
+  lines: Option[]
+}
+
+interface Result {
+  original: Summary
+  proposal: Summary | null
+  minimum_clp: number
+  avoided_kg_co2e: number | null
+  comparable_lines: number
+  environment_unavailable: number[]
+}
+
+export async function compare(lines: Line[], budget: number, profile: keyof typeof profiles) {
+  const fixed = lines.reduce((sum, line) => sum + (line.price ?? 0) * line.count, 0)
+  const publicLines = lines.filter(line => line.price === undefined)
+  const first = publicLines[0]?.source
+  if (!first) throw new Error('Vuelve a agregar las referencias antiguas desde el catálogo.')
+  const { region_id, sector, week } = first
+  const channels = new Set(['Feria libre', 'Supermercado'])
+  const requests = publicLines.map(line => {
+    const source = line.source
+    if (!source || source.region_id !== region_id || source.sector !== sector || source.week !== week)
+      throw new Error('Usa referencias de la misma región, sector y semana o asigna precios personales.')
+    const { description, unit, measure, channel, amount } = source
+    channels.add(channel)
+    if (amount * line.count > 100000) throw new Error(`Reduce la cantidad de ${line.name}. Máximo 100.000 ${measure}.`)
+    return { description, unit, measure, channel, quantity: amount * line.count,
+      locked: !!line.locked, allow_fruit_swap: !!line.swap && !line.locked }
+  })
+  if (channels.size > 6 || requests.length > 40)
+    throw new Error('Compara hasta 40 referencias y 6 canales, incluidos feria y supermercado.')
+
+  const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/optimizations`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(12000),
+    body: JSON.stringify({ region_id, sector, week, channels: [...channels],
+      budget_clp: Math.max(0, budget - fixed), ...profiles[profile], lines: requests }),
+  })
+  if (!response.ok) {
+    const detail = (await response.json().catch(() => null))?.detail
+    throw new Error(typeof detail === 'string' ? detail : 'No se pudo comparar. Intenta nuevamente.')
+  }
+  const result: Result = await response.json()
+  let index = 0
+  const next = lines.map(line => {
+    if (line.price !== undefined) return line
+    const original = result.original.lines[index]
+    const option = result.proposal?.lines[index]
+    const request = requests[index++]
+    if (original.cost !== line.reference! * line.count || original.purchased !== request.quantity ||
+        (option && (option.purchased !== request.quantity || option.cost % line.count !== 0)))
+      throw new Error(`La referencia de ${line.name} cambió. Vuelve a agregarla desde el catálogo.`)
+    if (!option) return line
+    const { description, channel } = option
+    return { ...line, ...entry({ ...line.source!, description, channel }, option.cost / line.count),
+      checked: false, swap: false }
+  })
+  return { ...result, fixed, next }
+}

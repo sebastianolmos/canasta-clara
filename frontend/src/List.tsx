@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { pesos } from './api'
+import { alternative, example, type Source } from './basket'
+import { Planner } from './Planner'
 
 export interface Entry {
   name: string
@@ -9,9 +11,15 @@ export interface Entry {
   reference?: number
   price?: number
   code?: string
+  source?: Source
 }
 export type Add = (entry: Entry) => void
-interface Line extends Entry { count: number }
+export interface Line extends Entry {
+  count: number
+  locked?: boolean
+  swap?: boolean
+  checked?: boolean
+}
 
 const key = 'canasta-clara.lista.v1'
 const validPrice = (v: unknown) => v === undefined ||
@@ -47,7 +55,7 @@ export function useList() {
       line.unit === entry.unit && line.origin === entry.origin && line.reference === entry.reference &&
       (entry.price === undefined || entry.price === line.price))
     if (index < 0 || lines[index].count === 999) lines.push({ ...entry, count: 1 })
-    else lines[index] = { ...lines[index], count: lines[index].count + 1 }
+    else lines[index] = { ...lines[index], source: entry.source, checked: false, count: lines[index].count + 1 }
     save(lines)
   }
 
@@ -69,6 +77,8 @@ export function PriceInput({ price, onChange }: {
 }
 
 export function ShoppingList({ lines, save, failed }: ReturnType<typeof useList>) {
+  const [shopping, setShopping] = useState(false)
+  const checked = lines.filter(line => line.checked).length
   let subtotal = 0
   let pending = 0
   for (const line of lines) {
@@ -85,9 +95,30 @@ export function ShoppingList({ lines, save, failed }: ReturnType<typeof useList>
     <h2>Mi lista</h2>
     <p>{failed ? 'No pudimos acceder al almacenamiento. Los cambios podrían perderse.' :
       'Se guarda solo en este navegador.'}</p>
-    {!lines.length && <p>Abre un producto para agregarlo o ingresa uno manualmente.</p>}
+    {!lines.length ? <>
+      <p>Abre un producto para agregarlo o ingresa uno manualmente.</p>
+      <button className="action" onClick={() => save(example())}>Usar canasta de ejemplo</button>
+      <small>Papa, tomate y manzana · RM Centro · 7–11 dic 2026</small>
+    </> : <button className="action" onClick={() => setShopping(!shopping)}>
+      {shopping ? 'Editar lista' : 'Modo supermercado'}
+    </button>}
+    {shopping && <div className="row">
+      <strong aria-live="polite">{checked === lines.length ? 'Compra completa' : `${checked} de ${lines.length} listos`}</strong>
+      <button className="light" disabled={!checked}
+        onClick={() => save(lines.map(line => ({ ...line, checked: false })))}>Desmarcar todo</button>
+    </div>}
     {lines.map((line, i) => {
       const price = line.price ?? line.reference
+      const swap = line.source && alternative(line.source)
+      if (shopping) return <article key={i}>
+        <label className="check">
+          <input type="checkbox" checked={!!line.checked} onChange={() => update(i, { checked: !line.checked })} />
+          <span>{line.count} × {line.unit} · {line.name}
+            <small>{line.origin}</small>
+            <strong>{price ? pesos.format(price * line.count) : 'Sin precio'}</strong>
+          </span>
+        </label>
+      </article>
       return <article key={i}>
         <div className="row">
           <strong>{line.name}</strong>
@@ -97,13 +128,19 @@ export function ShoppingList({ lines, save, failed }: ReturnType<typeof useList>
         <small>{line.unit} · {line.origin}</small>
         {line.reference && <small>Referencia por presentación · {pesos.format(line.reference)}</small>}
         <PriceInput price={line.price} onChange={price => update(i, { price })} />
+        {line.source && !line.price && <>
+          <label className="check"><input type="checkbox" checked={!!line.locked}
+            onChange={() => update(i, { locked: !line.locked, swap: false })} />Fijar producto y canal</label>
+          {swap && !line.locked && <label className="check"><input type="checkbox" checked={!!line.swap}
+            onChange={() => update(i, { swap: !line.swap })} />Permitir cambio a {swap}</label>}
+        </>}
         <div className="row">
           <div className="counter">
             <button className="light" aria-label="Restar una presentación" disabled={line.count === 1}
-              onClick={() => update(i, { count: line.count - 1 })}>−</button>
+              onClick={() => update(i, { count: line.count - 1, checked: false })}>−</button>
             {line.count}
             <button className="light" aria-label="Sumar una presentación" disabled={line.count === 999}
-              onClick={() => update(i, { count: line.count + 1 })}>+</button>
+              onClick={() => update(i, { count: line.count + 1, checked: false })}>+</button>
           </div>
           <strong>{price ? pesos.format(price * line.count) : 'Sin precio'}</strong>
         </div>
@@ -115,5 +152,8 @@ export function ShoppingList({ lines, save, failed }: ReturnType<typeof useList>
       </div>
       {pending > 0 && <small>Sin incluir {pending} {pending === 1 ? 'producto sin precio' : 'productos sin precio'}.</small>}
     </>}
+    <div hidden={shopping || !lines.length}>
+      <Planner lines={lines} subtotal={subtotal} pending={pending} save={save} />
+    </div>
   </aside>
 }

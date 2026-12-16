@@ -3,13 +3,14 @@ import { ChevronDown, Search } from 'lucide-react'
 import { dates, get, initial, pageSize, pesos, regions, samplePage,
   type Catalog, type Coverage, type Product } from './api'
 import type { Add } from './List'
+import { catalogEntry } from './basket'
 
 const unique = (values: string[]) => [...new Set(values)]
 
-function Details({ product, place, week, add }: {
-  product: Product; place: string; week: string; add: Add
+function Details({ product, place, filters, add }: {
+  product: Product; place: string; filters: Filters; add: Add
 }) {
-  const unit = product.unit.replace('$/', '')
+  const { region, sector, week } = filters
   return <div className="details">
     <strong>{product.category} · {product.amount} {product.measure === 'unit' ? 'unidades' : product.measure}</strong>
     <small>ODEPA · {place} · {dates.formatRange(new Date(week), new Date(product.quotes[0].week_end))}</small>
@@ -20,10 +21,8 @@ function Details({ product, place, week, add }: {
       <div><strong>{quote.channel} · {pesos.format(quote.mean_clp)}</strong>
         <small>Rango observado · {pesos.format(quote.low)} a {pesos.format(quote.high)}</small>
       </div>
-      <button aria-label={`Agregar de ${quote.channel}`} onClick={() => add({
-        name: product.description.replaceAll('|', ' · '), unit,
-        reference: quote.mean_clp, origin: `ODEPA · ${quote.channel} · ${place} · ${week}`,
-      })}>Agregar</button>
+      <button aria-label={`Agregar de ${quote.channel}`} onClick={() =>
+        add(catalogEntry({ region_id: region, sector, week }, product, quote))}>Agregar</button>
     </div>)}
   </div>
 }
@@ -86,7 +85,7 @@ function Results({ filters, online, add, change }: {
               </span>
               {item.quotes.map(quote => <span key={quote.channel}>{pesos.format(quote.mean_clp)}</span>)}
             </button>
-            {open === id && <Details product={item} place={place} week={week} add={add} />}
+            {open === id && <Details product={item} place={place} filters={filters} add={add} />}
           </div>
         })}
       </div>}
