@@ -12,6 +12,7 @@ class Option:
     cost: int
     impact: Decimal | None
     score: int = 0
+    price_range: tuple[int, int] | None = None
 
 
 def quote(description, channel, quantity, amount, pack, price, factor):

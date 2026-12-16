@@ -22,6 +22,8 @@ function Details({ product, week, online, add, context, back }: CatalogActions &
     <small>{product.kg_co2e_per_kg != null ?
       `Referencia global por categoría · ${product.kg_co2e_per_kg} kg CO₂e/kg (Poore y Nemecek, vía OWID)` :
       'Sin factor ambiental disponible'}</small>
+    {product.measure === 'g' && product.kg_co2e_per_kg != null && <small>
+      {(product.amount * product.kg_co2e_per_kg / 1000).toLocaleString('es-CL', { maximumFractionDigits: 4 })} kg CO₂e por presentación, sin transporte</small>}
     {conflict && <div className="choice">
       <p>Para agregar una referencia ODEPA, usa la misma región, sector y semana de tu lista.</p>
       <small>{place(context)} · Semana del {dates.format(new Date(context.week))}</small>
@@ -101,6 +103,7 @@ function Results({ filters, online, change, ...actions }: CatalogActions & {
               onClick={() => setOpen(open === id ? '' : id)}>
               <span><ChevronDown size={16} /> {name}
                 <small>{[...details.filter(d => d !== 'Sin especificar'), item.unit.replace('$/', 'por ')].join(' · ')}</small>
+                <small>{item.measure === 'g' && item.kg_co2e_per_kg != null ? 'Con factor ambiental' : 'Sin factor ambiental'}</small>
                 {allRegions && <small>{place(item)}</small>}
               </span>
               {item.quotes.map(quote => <span key={quote.channel}>{pesos.format(quote.mean_clp)}</span>)}

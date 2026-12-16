@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -6,11 +7,11 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .catalog import QUERY
+from .substitutions import FUJI, relation
 from .optimizer import ComplexityLimit, Option, choose, quote, rank_group, score_group
 
 Name = Annotated[str, Field(min_length=1, max_length=150)]
 Weight = Annotated[int, Field(strict=True, ge=0, le=100)]
-FRUIT = {"Manzana|Fuji royal|Primera", "Plátano|Sin especificar|Primera"}
 
 
 class Input(BaseModel):
@@ -24,6 +25,7 @@ class Line(Input):
     quantity: int = Field(strict=True, ge=1, le=100_000)
     channel: Name
     locked: bool = Field(False, strict=True)
+    allowed_targets: list[Name] = Field(default_factory=list, max_length=10)
     allow_fruit_swap: bool = Field(False, strict=True)
 
 
@@ -40,7 +42,7 @@ class Basket(Input):
         "economy": 0, "environment": 100, "fair": 0,
         "lines": [
             {"description": name, "unit": "$/kilo", "measure": "g", "quantity": 1000,
-             "channel": "Supermercado", "allow_fruit_swap": name in FRUIT}
+             "channel": "Supermercado", "allow_fruit_swap": name == FUJI}
             for name in ("Papa|Asterix|Primera", "Tomate|Larga vida|Primera",
                          "Manzana|Fuji royal|Primera")
         ],
@@ -114,13 +116,13 @@ def options_for(line, rows):
         for row in rows:
             if row.channel == line.channel and row.id == original.id:
                 continue
-            swap = (line.allow_fruit_swap and line.description in FRUIT
-                    and row.description in FRUIT and row.category == original.category == "Frutas"
-                    and row.unit == line.unit == "$/kilo" and row.measure == line.measure == "g")
+            rule = relation(original, row)
+            swap = rule and (row.description in line.allowed_targets
+                             or (rule.legacy and line.allow_fruit_swap))
             if row.week_end == original.week_end and (row.id == original.id or swap):
                 candidates.append(row)
-    return [quote(r.description, r.channel, line.quantity, r.amount, r.pack, r.mean_clp,
-                  r.kg_co2e_per_kg if r.measure == "g" else None) for r in candidates]
+    return [replace(quote(r.description, r.channel, line.quantity, r.amount, r.pack, r.mean_clp,
+                  r.kg_co2e_per_kg if r.measure == "g" else None), price_range=(r.low, r.high)) for r in candidates]
 
 
 def summarize(lines):

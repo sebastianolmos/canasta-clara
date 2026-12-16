@@ -100,6 +100,7 @@ function SeriesResult({ query, unit, channel }: { query: string; unit: string; c
 
   return <div className="series-result">
     <p>{result.source} · {channel} · Promedio semanal ({unit.replace('$/', 'CLP por ')})</p>
+    <small>Gráfico de las últimas 52 semanas. La orientación estacional considera hasta cinco años.</small>
     <CoveredSeries series={result} caption={`${result.source} · ${channel} · ${unit.replace('$/', 'CLP por ')}`} />
     {result.seasonality && <SeasonalGuidance seasonality={result.seasonality} />}
   </div>
@@ -126,6 +127,8 @@ function CoveredSeries({ series, caption }: { series: PriceSeries; caption: stri
           <option key={week_start} value={week_start}>{formatDate(week_start)}</option>)}
       </select></label>
     </div>}
+    <small>Mínimo {pesos.format(Math.min(...included.map(w => w.mean_clp)))} · Máximo {pesos.format(Math.max(...included.map(w => w.mean_clp)))}
+      {' '}· Promedio {pesos.format(included.reduce((sum,w) => sum + w.mean_clp, 0) / included.length)}</small>
     {included.length === 1 ? <div role="status">
       <strong>{pesos.format(first.mean_clp)}</strong> · {formatPeriod(first.week_start, first.week_end)}
       <small>{observed.length === 1 ? 'Solo hay una semana disponible para este canal.' :
@@ -138,11 +141,20 @@ function CoveredSeries({ series, caption }: { series: PriceSeries; caption: stri
 function SeriesChart({ weeks, maxPrice, caption }: {
   weeks: PriceSeries['weeks']; maxPrice: number; caption: string
 }) {
+  const [cursor, setCursor] = useState(0)
+  const index = Math.min(cursor, weeks.length - 1)
+  const point = weeks[index]
+  const label = formatDate(point.week_start) + ' · ' + (point.observation ? pesos.format(point.observation.mean_clp) : 'Sin observación')
   return <>
+    <label>Consultar semana · {label}
+      <input type="range" min={0} max={weeks.length - 1} value={index} aria-valuetext={label}
+        onChange={e => setCursor(Number(e.target.value))} />
+    </label>
     <div aria-hidden="true">
       <small>{pesos.format(maxPrice)}</small>
       <div className="series-chart">
-        {weeks.map(({ week_start, observation }) => <div key={week_start}
+        {weeks.map(({ week_start, observation }, i) => <div key={week_start}
+          style={{ background: i === index ? '#ffe7ab' : undefined }} onClick={() => setCursor(i)}
           title={`${formatDate(week_start)} · ${observation ? pesos.format(observation.mean_clp) : 'Sin observación'}`}>
           {observation && <span style={{ height: `${observation.mean_clp / maxPrice * 100}%` }} />}
         </div>)}
@@ -179,8 +191,10 @@ export function PriceEvolution({ product, week, online }: { product: Product; we
   }).toString()
 
   return <div className="price-evolution">
-    <button className="light" aria-expanded={open} onClick={() => setOpen(!open)}>Evolución semanal</button>
+    <button aria-expanded={open} onClick={() => setOpen(!open)}>Evolución semanal</button>
     {open && (online ? <>
+      {quotes.length > 1 && <small>Semana del {formatDate(week)} · {unit} · {quotes.filter(q => q.week_end === quotes[0].week_end)
+        .map(q => q.channel + ' ' + pesos.format(q.mean_clp)).join(' · ')}</small>}
       {quotes.length > 1 && <label className="series-channel">Canal de la serie
         <select value={channel} onChange={e => setChannel(e.target.value)}>
           {quotes.map(quote => <option key={quote.channel}>{quote.channel}</option>)}

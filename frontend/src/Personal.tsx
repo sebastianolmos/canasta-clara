@@ -141,6 +141,7 @@ function BarcodeDetails({
       <p>{label.brands || 'Marca no informada'} · {label.quantity || 'Cantidad no informada'}</p>
       <p>Nutri-Score · {label.nutrition ?? 'Sin datos'}<br />
         Green-Score · {label.environment ?? 'Sin datos'}</p>
+      <small>Estos indicadores de Open Food Facts no verifican la huella de la marca.</small>
       <p>Esta ficha no incluye precio ni una huella de carbono verificada.</p>
       <a href={`https://world.openfoodfacts.org/product/${label.code}`}>Open Food Facts · ODbL</a>
     </section>}
@@ -276,6 +277,31 @@ function BarcodeDetails({
   </>
 }
 
+function CommunityExample() {
+  const [demo, setDemo] = useState<{ prices: number[]; minimum: number; result: PriceSummary['formats'][number] }>()
+  const [failed, setFailed] = useState(false)
+  return <div className="panel">
+    <button className="light" onClick={async () => {
+      if (demo) return setDemo(undefined)
+      try {
+        setFailed(false)
+        setDemo(await get('community-example'))
+      } catch { setFailed(true) }
+    }}>{demo ? 'Cerrar ejemplo' : 'Ver ejemplo de precios colaborativos'}</button>
+    {failed && <small>Conéctate para consultar el ejemplo.</small>}
+    {demo && <>
+      <h3>Demostración ficticia · Salsa de tomate de 200 g</h3>
+      <p>Siete orígenes simulados · {demo.prices.map(v => pesos.format(v)).join(', ')}</p>
+      <strong>Mediana {pesos.format(demo.result.median_clp)} · Rango central {pesos.format(demo.result.low_central_clp)}–{pesos.format(demo.result.high_central_clp)}</strong>
+      <p>El precio extremo eleva el promedio a {pesos.format(demo.prices.reduce((a,b) => a+b) / demo.prices.length)}.
+        La mediana usa el valor central y resiste ese extremo.</p>
+      <small>Con cuatro orígenes no se publica. Se necesitan {demo.minimum} por región, código y formato compatible (200 g o 0,2 kg).
+        Se usa el último por origen en la ventana de 30 días. Los vencidos se excluyen y los multipacks se separan.
+        Tu precio queda en el dispositivo. Solo los aportes voluntarios alimentan la referencia agregada.</small>
+    </>}
+  </div>
+}
+
 export function Barcode({ regionId, region, add }: Props & { regionId: number }) {
   const [code, setCode] = useState('')
   const [queried, setQueried] = useState<QueriedState>()
@@ -283,6 +309,7 @@ export function Barcode({ regionId, region, add }: Props & { regionId: number })
   const [loading, setLoading] = useState(false)
 
   return <>
+    <CommunityExample />
     <form className="panel" onSubmit={async event => {
       event.preventDefault()
       const cleanCode = code.trim()

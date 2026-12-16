@@ -7,6 +7,8 @@ export interface Source extends Zone {
   unit: string
   measure: string
   amount: number
+  factor?: number | null
+  range?: number[]
 }
 
 export function entry(source: Source, reference: number) {
@@ -19,7 +21,8 @@ export function entry(source: Source, reference: number) {
 
 export function catalogEntry(week: string, product: Product, quote: Quote) {
   const { region_id, sector, description, unit, measure, amount } = product
-  return entry({ region_id, sector, week, description, unit, measure, amount, channel: quote.channel }, quote.mean_clp)
+  return entry({ region_id, sector, week, description, unit, measure, amount, factor: product.kg_co2e_per_kg,
+    range: [quote.low, quote.high], channel: quote.channel }, quote.mean_clp)
 }
 
 export function example(): Line[] {
@@ -30,10 +33,10 @@ export function example(): Line[] {
     })
 }
 
-export function alternative(source: Source) {
-  if (source.unit !== '$/kilo' || source.measure !== 'g') return
-  if (source.description === 'Manzana|Fuji royal|Primera') return 'plátano de primera'
-  if (source.description === 'Plátano|Sin especificar|Primera') return 'manzana Fuji royal de primera'
+export function footprint(line: Line) {
+  const src = line.source
+  if (isFixedLine(line) || src?.measure !== 'g' || src.factor == null) return null
+  return src.factor * src.amount * line.count / 1000
 }
 
 export const profiles = {
@@ -46,6 +49,7 @@ export const profiles = {
 export interface Option {
   description: string
   channel: string
+  price_range?: number[]
   purchased: number
   cost: number
   impact: string | null
@@ -89,8 +93,9 @@ function applyOption(line: Line, option: Option) {
   const { description, channel } = option
   if (option.purchased !== line.source!.amount * line.count || option.cost % line.count !== 0)
     throw new Error(`La presentación de ${line.name} cambió. Vuelve a agregarla desde el catálogo.`)
-  return { ...line, ...entry({ ...line.source!, description, channel }, option.cost / line.count),
-    checked: false, swap: false }
+  return { ...line, ...entry({ ...line.source!, description, channel,
+    range: option.price_range, factor: option.impact == null ? null : Number(option.impact) * 1000 / option.purchased }, option.cost / line.count),
+    checked: false, swap: false, targets: [] }
 }
 
 export const isFixedLine = (line: Pick<Line, 'price' | 'community'>) =>
@@ -115,7 +120,7 @@ export async function compare(lines: Line[], budget: number, profile: Profile, c
     channels.add(channel)
     if (amount * line.count > 100000) throw new Error(`Reduce la cantidad de ${line.name}. Máximo 100.000 ${measure}.`)
     return { description, unit, measure, channel, quantity: amount * line.count,
-      locked: !!line.locked, allow_fruit_swap: !!line.swap && !line.locked }
+      allowed_targets: line.locked ? [] : line.targets, locked: !!line.locked, allow_fruit_swap: !!line.swap && !line.locked }
   })
   if (channels.size > 6 || requests.length > 40)
     throw new Error('Compara hasta 40 referencias y 6 canales, incluidos feria y supermercado.')

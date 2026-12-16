@@ -220,3 +220,25 @@ def test_profiles_share_candidates(client, basket, case, monkeypatch):
                                     ("Menor huella", 4250, 2.98)]:
             assert results[name]["proposal"]["total_clp"] == total
             assert results[name]["proposal"]["kg_co2e"] == impact
+
+
+
+def test_explicit_variety_and_demo(client, basket):
+    source = basket["lines"][-1]
+    target = "Manzana|Granny Smith|Primera"
+    params = {k: basket[k] for k in ("region_id", "sector", "week", "channels")}
+    rules = client.get("/api/substitutions", params=params).json()
+    assert not rules[source["description"]][target]["legacy"]
+    assert "Tomate|Larga vida|Primera" not in rules
+
+    def names():
+        options = client.post(URL, json=basket).json()["alternatives"][-1]
+        return {item["option"]["description"] for item in options}
+
+    assert target not in names()
+    source.update(allowed_targets=[target], allow_fruit_swap=False)
+    assert names() == {source["description"], target}
+    source["locked"] = True
+    assert names() == {source["description"]}
+    demo = client.get("/api/community-example").json()["result"]
+    assert (demo["median_clp"], demo["low_central_clp"], demo["high_central_clp"]) == (2000, 1990, 2190)

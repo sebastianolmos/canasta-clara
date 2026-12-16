@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
-import { pesos, regions } from './api'
-import { alternative, example, type Source } from './basket'
+import { get, pesos, regions } from './api'
+import { footprint, example, type Source } from './basket'
 import { Planner } from './Planner'
 import type { useHistory } from './history'
 
@@ -21,6 +21,7 @@ export interface Line extends Entry {
   count: number
   locked?: boolean
   swap?: boolean
+  targets?: string[]
   checked?: boolean
 }
 
@@ -127,10 +128,10 @@ export function useList(demo = false) {
       }
       if (!latest || latest.name !== before.name || latest.origin !== before.origin) return
       for (const field of Object.keys(changes) as (keyof Line)[]) {
-        if (field !== 'count' && latest[field] !== before[field] && latest[field] !== draft[field]) return
+        if (field !== 'count' && JSON.stringify(latest[field]) !== JSON.stringify(before[field]) && latest[field] !== draft[field]) return
       }
       const count = latest.count + (draft.count - before.count)
-      if (count < 1 || count > 999 || (changes.swap && latest.locked)) return
+      if (count < 1 || count > 999 || ((changes.swap || changes.targets?.length) && latest.locked)) return
       return current.map(line => line === latest ? { ...line, ...changes, count } : line)
     }, changes ? draft : undefined)
   }
@@ -184,6 +185,21 @@ export function ShoppingList({ lines, demo, save, update, conflict, recover, dis
   const proposal = records.find(item => item.id === notice) ??
     records.find(item => item.acceptedAt && !item.confirmedAt)
   const context = lines.find(line => line.source && !line.price)?.source
+  const params = context && new URLSearchParams({ region_id: String(context.region_id),
+    sector: context.sector, week: context.week })
+  const channels = new Set(['Feria libre', 'Supermercado', ...lines.flatMap(line =>
+    line.source && !line.price ? [line.source.channel] : [])])
+  channels.forEach(channel => params?.append('channels', channel))
+  const query = params?.toString()
+  type Rules = Record<string, Record<string, { reason: string; legacy: boolean }>>
+  const [rules, setRules] = useState<{ query: string; data: Rules }>()
+  useEffect(() => {
+    if (!query || !available) return
+    const controller = new AbortController()
+    get<Rules>(`substitutions?${query}`, controller.signal)
+      .then(data => setRules({ query, data })).catch(() => {})
+    return () => controller.abort()
+  }, [query, available])
   return <aside id={demo ? 'ejemplo' : 'lista'} tabIndex={-1}>
     <div className="row"><h2>{demo ? 'Lista de ejemplo' : 'Mi lista'}</h2>
       {!demo && <a href="#catalogo" onClick={event => {
@@ -226,9 +242,13 @@ export function ShoppingList({ lines, demo, save, update, conflict, recover, dis
       <button className="light" disabled={!checked}
         onClick={() => save(lines.map(line => ({ ...line, checked: false })))}>Desmarcar todo</button>
     </div>}
+    {!!lines.length && <small>Huella estimable en {lines.filter(line => footprint(line) !== null).length} de {lines.length} líneas.
+      {' '}kg CO₂e expresa gases de efecto invernadero en kilos de CO₂ equivalente. Factores globales por categoría, sin transporte.</small>}
     {lines.map(line => {
       const price = line.price ?? line.reference
-      const swap = line.source && alternative(line.source)
+      const swaps = Object.entries((line.source && rules && rules.query === query
+        ? rules.data[line.source.description] : undefined) ?? {})
+      const impact = footprint(line)
       if (shopping) return <article key={line.id}>
         <label className="check">
           <input type="checkbox" checked={!!line.checked} onChange={() => update(line, { checked: !line.checked })} />
@@ -251,12 +271,14 @@ export function ShoppingList({ lines, demo, save, update, conflict, recover, dis
           </div>
           <strong>{price ? pesos.format(price * line.count) : 'Sin precio'}</strong>
         </div>
-        <details open={demo && !!swap}>
+        <small>{impact === null ? 'Sin estimación ambiental' : `${impact.toLocaleString('es-CL', { maximumFractionDigits: 4 })} kg CO₂e`}</small>
+        <details open={demo && swaps.length > 0}>
           <summary aria-label={`Opciones de ${line.name}`}>Opciones
             {line.price && ' · Precio propio'}{!line.price && line.locked && ' · Fijado'}
-            {!line.price && line.swap && ' · Cambio permitido'}
+            {!line.price && !!(line.swap || line.targets?.length) && ' · Cambio permitido'}
           </summary>
-          {line.source && <small>{line.origin}</small>}
+          {line.source && <small>{line.origin}
+            {line.source.range && ' · Rango ODEPA ' + line.source.range.map(v => pesos.format(v)).join(' – ')}</small>}
           {line.reference && <small>
             {line.community ? 'Referencia colaborativa por presentación' : 'Referencia por presentación'}
             {' · '}{pesos.format(line.reference)}
@@ -265,9 +287,18 @@ export function ShoppingList({ lines, demo, save, update, conflict, recover, dis
           <PriceInput price={line.price} onChange={price => update(line, { price })} />
           {line.source && !line.price && <>
             <label className="check"><input type="checkbox" checked={!!line.locked}
-              onChange={() => update(line, { locked: !line.locked, swap: false })} />Fijar producto y canal</label>
-            {swap && !line.locked && <label className="check"><input type="checkbox" checked={!!line.swap}
-              onChange={() => update(line, { swap: !line.swap })} />Permitir cambio a {swap}</label>}
+              onChange={() => update(line, { locked: !line.locked, swap: false, targets: [] })} />Fijar producto y canal</label>
+            {!line.locked && swaps.map(([target, rule]) => {
+              const targets = line.targets ?? []
+              const allowed = rule.legacy ? !!line.swap : targets.includes(target)
+              return <label key={target} className="check"><input type="checkbox" checked={allowed}
+                onChange={() => update(line, rule.legacy ? { swap: !allowed } :
+                  { targets: allowed ? targets.filter(t => t !== target) : [...targets, target] })} />
+                <span>{rule.legacy ? 'Permitir cambio a ' : 'Autorizar variedad '}{target.replaceAll('|', ' · ')}
+                  <small>{rule.reason} Se conserva el peso.</small></span></label>
+            })}
+            {!swaps.length && !!(line.swap || line.targets?.length) &&
+              <button onClick={() => update(line, { swap: false, targets: [] })}>Revocar cambios</button>}
           </>}
           <button className="light" aria-label={`Quitar ${line.name}`}
             onClick={() => update(line)}><Trash2 size={17} /> Quitar</button>

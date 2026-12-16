@@ -553,3 +553,20 @@ def list_barcode_prices(
         insufficient_groups=insufficient,
         groups=groups,
     )
+
+
+
+def example_summary():
+    """Fixed fixtures never enter the reports repository."""
+    day = date(2026, 12, 7)
+    prices = [1890, 1990, 1990, 2000, 2090, 2190, 15000]
+    records = [
+        ReportRecord(id=i, barcode="demo", presentation="200 g", format_key="g:200",
+                     price_clp=price, region_id=13, commune="Santiago", commune_key="santiago",
+                     store_name=None, store_key=None, observed_on=day,
+                     created_at=datetime(2026, 12, 7, tzinfo=CHILE_TZ), status="active",
+                     reporter_hash=str(i))
+        for i, price in enumerate(prices)
+    ]
+    summary = summarize_region_prices(records, barcode="demo", region_id=13, reference_date=day)
+    return {"prices": prices, "minimum": summary.min_reporters, "result": summary.formats[0]}

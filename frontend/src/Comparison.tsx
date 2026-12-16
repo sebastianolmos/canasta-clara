@@ -87,6 +87,21 @@ export function Comparison({ lines, subtotal, save, record, budget, profile: ini
   const savings = total === null ? 0 : subtotal - total
   const impact = (summary: typeof original) => summary.kg_co2e === null ? 'Sin estimación' :
     `${decimal.format(summary.kg_co2e)} kg CO₂e (${summary.covered_lines} de ${lines.length} líneas)`
+  const fair = (summary: typeof original) => {
+    const amount = summary.lines.reduce((sum, o) => sum + (o.channel === 'Feria libre' ? o.cost : 0), 0)
+    return `${pesos.format(amount)} de ${pesos.format(summary.total_clp)} ODEPA (${summary.fair_percent} %)`
+  }
+  const cheap = results?.get('Menor precio')?.proposal
+  const green = results?.get('Menor huella')?.proposal
+  const extra = green && cheap ? green.total_clp - cheap.total_clp : 0
+  const difference = green?.lines.flatMap((o, i) => {
+    const other = cheap?.lines[i]
+    if (!other || other.description === o.description) return []
+    return [o.description.split('|')[0] + ' en vez de ' + other.description.split('|')[0]]
+  })
+  const missing = result.alternatives.flatMap((group, i) => group.filter(({ option, minimum_with_option_clp }) =>
+    option.description === original.lines[i].description && cheap?.lines[i].description !== option.description &&
+    minimum_with_option_clp + fixed > budget).sort((a,b) => a.minimum_with_option_clp - b.minimum_with_option_clp).slice(0, 1))
   const hasCommunityFixed = lines.some(line => line.community && line.price === undefined)
   return <>{launch}<dialog ref={dialog} className="comparison" aria-labelledby="comparison-title" onCancel={close}>
     <div className="row pinned">
@@ -108,7 +123,7 @@ export function Comparison({ lines, subtotal, save, record, budget, profile: ini
         <small>{impact(proposal)}</small>
         <p><strong>{savings < 0 ? 'Costo adicional' : 'Ahorro'} {pesos.format(Math.abs(savings))}</strong>
           {' '}({(Math.abs(savings) * 100 / subtotal).toLocaleString('es-CL', { maximumFractionDigits: 1 })} %)</p>
-        <small>Saldo {pesos.format(budget - total)} · Gasto ODEPA en feria {original.fair_percent} % → {proposal.fair_percent} %</small>
+        <small>Saldo {pesos.format(budget - total)} · Gasto ODEPA en feria {fair(original)} → {fair(proposal)}</small>
         {avoided !== null && <p>{avoided === 0 ? 'Sin cambio de huella' :
           `${avoided < 0 ? 'Aumento' : 'Reducción'} de ${decimal.format(Math.abs(avoided))} kg CO₂e`}
           {' '}en {result.comparable_lines} líneas comparables.</p>}
@@ -133,6 +148,16 @@ export function Comparison({ lines, subtotal, save, record, budget, profile: ini
         </button>
       })}
     </div>
+    {cheap && green && extra > 0 && <p>Menor huella frente a Menor precio
+      {difference?.length ? ` (${difference.join(', ')})` : ''} cuesta {pesos.format(extra)} más.
+      {' '}{green.covered_lines === original.lines.length && cheap.covered_lines === original.lines.length
+        ? `Variación estimada ${signed.format(green.kg_co2e! - cheap.kg_co2e!)} kg CO₂e en ${green.covered_lines} líneas ODEPA.`
+        : 'Diferencia ambiental total desconocida por cobertura parcial.'}</p>}
+    {cheap && missing.map(({ option, minimum_with_option_clp }, i) => <small key={i}>
+      Para mantener {option.description.replaceAll('|', ' · ')} faltan {pesos.format(minimum_with_option_clp + fixed - budget)}.
+    </small>)}
+    <small>Equilibrado pondera precio 50 %, huella 30 % y preferencia por feria 20 %. Si falta un factor en la línea,
+      se reparte entre precio y feria en proporción 5 a 2. El canal no acredita comercio justo, origen local ni condiciones laborales.</small>
     <p>El orden de cada línea sigue tu prioridad. La propuesta combina las líneas dentro del presupuesto.</p>
     <small>Huella estimada por categoría, sin transporte. Las diferencias se calculan sobre referencias comparables.</small>
     {busy && <p role="status">Recalculando con tu elección…</p>}

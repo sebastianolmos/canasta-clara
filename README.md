@@ -149,6 +149,10 @@ Abre una presentación del catálogo y pulsa **Evolución semanal**. La consulta
 
 Con la muestra y la API local, busca papa Asterix. Verás un único precio semanal del 7 al 11 de diciembre de 2026, de $1.100 por kilo en feria libre o $2.153 en supermercado, e indicación de cobertura insuficiente para comparar años. Con el histórico opcional cargado, **Orientación estacional** compara semanas equivalentes de años anteriores mediante medianas cuando existen al menos 12 semanas con observaciones en dos o más años, distingue patrones repetidos de series estables y señala las limitaciones históricas sin prometer precios futuros.
 
+### Explorar resultados y alternativas
+
+En Opciones autoriza cada variedad por separado. La comparación muestra el gasto en feria sobre referencias ODEPA y el costo de priorizar la huella. Consulta el historial para ver el neto mensual, el acumulado y la variación ambiental de las compras registradas. En Evolución semanal usa el deslizador para consultar cada semana. Junto a la consulta por código, **Ver ejemplo de precios colaborativos** muestra una mediana ficticia sin guardar aportes.
+
 ## Uso de IA
 
 Se usó Codex como apoyo en la revisión del diseño, la implementación, la documentación y el despliegue. La validación de la aplicación incluyó pruebas automatizadas y comprobaciones locales y en la demo pública. Para el historial y su panel, Codex implementó la interfaz y el almacenamiento local, documentó sus límites y verificó los recorridos en Chrome contra la muestra local. También implementó la sincronización entre pestañas, los avisos de compra y disponibilidad de aportes, y las pruebas de concurrencia y visibilidad del historial.
@@ -158,3 +162,5 @@ Para la evolución semanal, Codex implementó la consulta y la vista del catálo
 Para la aplicación instalable y el uso sin conexión, Codex diseñó e implementó el ciclo de la caché, el estado de conexión y la recuperación del catálogo. También documentó sus límites y verificó el flujo en Chrome.
 
 Codex implementó la comparación de perfiles, la simulación temporal, la edición compacta y el registro reversible. La validación local incluye pruebas de equivalencia con el cálculo individual y recorridos de navegador.
+
+Codex implementó las reglas por variedad, la explicación de perfiles, el resumen mensual, la demostración y las mejoras de catálogo. La validación automatizada incluye el contrato de permisos y la agregación de la muestra ficticia.

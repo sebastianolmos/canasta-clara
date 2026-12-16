@@ -10,7 +10,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .catalog import Catalog, Coverage, PriceSeries, coverage, read_catalog, read_price_series
+from .substitutions import eligible
+from .catalog import QUERY, Catalog, Coverage, PriceSeries, coverage, read_catalog, read_price_series
 from .off import Label, lookup
 from .optimizations import Basket, Result, compare_profiles, optimize
 from .price_reports import (
@@ -245,3 +246,18 @@ def optimization(basket: Basket) -> Result:
 @app.post("/api/optimizations/profiles", dependencies=[limit_optimization])
 def profile_comparison(basket: Basket) -> dict[str, Result]:
     return compare_profiles(engine, basket)
+
+
+
+@app.get("/api/substitutions", dependencies=[limit_catalog])
+def substitutions(region_id: int, sector: str, week: date, channels: Annotated[list[str], Query(max_length=6)]):
+    with engine.connect() as connection:
+        rows = connection.execute(QUERY, dict(region_id=region_id, sector=sector, week=week,
+                                              channels=channels)).mappings().all()
+    return eligible(rows)
+
+
+@app.get("/api/community-example")
+def community_example():
+    from .community import example_summary
+    return example_summary()
