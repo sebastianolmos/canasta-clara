@@ -38,9 +38,18 @@ Se aceptan de 1 a 40 líneas, hasta seis canales incluidos los originales, presu
 
 Las líneas mantienen el orden de entrada. Cada opción incluye cantidad comprada en la medida solicitada, coste en CLP e impacto decimal en kg CO₂e o nulo. `environment_unavailable` enumera desde 1 las líneas sin cobertura completa para puntuar. Cada subtotal ambiental incluye solo las líneas cubiertas. `avoided_kg_co2e` compara exclusivamente las líneas cubiertas en ambas canastas y es nulo si no hay coincidencias. Un valor negativo indica aumento.
 
-## Despliegue previsto
+## Despliegue en Render
 
-Para el sitio estático de Render mantener la raíz del repositorio como contexto, ejecutar `cd frontend && npm ci && npm run build` y publicar `frontend/dist`. Configurar `VITE_API_URL` durante la compilación. El servicio web independiente usará `backend/Dockerfile` desde la raíz, con `PORT`, `WEB_ORIGIN` y `DATABASE_URL` en ejecución. CORS admite un único origen. Las credenciales de Compose son solo para el entorno local.
+Conectar ambos servicios a `main` desde la raíz del repositorio y seleccionar **After CI Checks Pass**. Render consulta los resultados de GitHub Actions directamente. Verificar el primer commit antes de crear los servicios.
+
+| Servicio | Configuración |
+|---|---|
+| Static Site | Node 24, comando `cd frontend && npm ci && npm run build`, directorio de publicación `frontend/dist`. Definir `VITE_API_URL` con la URL HTTPS pública de la API sin barra final ni `/api`. Recompilar si cambia. |
+| Web Service | Docker con `backend/Dockerfile`, contexto `.` y comprobación de salud `/api/health`. Render asigna `PORT`. Configurar `WEB_ORIGIN` con el origen HTTPS exacto del sitio. |
+
+Guardar `DATABASE_URL` solo en el Web Service con el [lector de PostgreSQL](../data/README.md#base-administrada). Añadir el certificado de la CA como archivo secreto `supabase.crt` y usar `sslmode=verify-full&sslrootcert=/etc/secrets/supabase.crt` en la conexión. Las variables `VITE_*` son públicas. Las credenciales de Compose son solo para desarrollo.
+
+Si la API gratuita está suspendida por inactividad, la muestra permite editar la lista mientras se restablece la conexión. Si se agotan los intentos automáticos, pulsar **Reintentar**. Verificar el origen permitido y el estado de la API si la conexión no se recupera.
 
 Para Supabase usar un esquema privado, conexión cifrada y credenciales de servidor. No exponer cadenas de conexión al frontend. Mantener los precios personales fuera del catálogo compartido y de las solicitudes de optimización.
 

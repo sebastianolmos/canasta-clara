@@ -2,7 +2,15 @@
 
 Compara precios promedio de alimentos en Chile, consulta códigos de barras y arma una lista de compras privada. La muestra contiene 44 presentaciones y 88 precios de ODEPA para feria libre y supermercado en el sector Centro de la Región Metropolitana, del 7 al 11 de diciembre de 2026. Los promedios históricos pueden diferir de los precios y la disponibilidad de cada local.
 
-## Inicio rápido
+## Probar en línea
+
+[Abrir Canasta Clara](https://canasta-clara.onrender.com) · [Documentación de la API](https://canasta-clara-api.onrender.com/docs)
+
+La demo permite explorar el histórico de nueve regiones. Tras un período de inactividad, la API puede tardar varias decenas de segundos en responder. Mientras tanto, puedes editar la muestra. La comparación necesita conexión. Si aparece **Reintentar**, úsalo para conectar sin perder la lista.
+
+Prueba la [canasta de ejemplo](#comparar-y-comprar) para comparar presupuestos y recorrer el modo supermercado.
+
+## Inicio rápido local
 
 Necesitas Docker con Compose y contenedores Linux, con los puertos 5173 y 8000 libres. Desde la raíz del repositorio ejecuta
 
@@ -92,7 +100,9 @@ npm run build
 npm run dev
 ```
 
-El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muestra en localhost:5173, Google Chrome instalado y las dependencias instaladas con `npm ci`, ejecuta `npm run test:e2e` desde `frontend`. Playwright usa un perfil temporal y simula las consultas de etiquetas. GitHub Actions construye las imágenes, verifica HTTP, ejecuta las pruebas y repite la comprobación de datos después de recrear los contenedores.
+El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muestra en localhost:5173, Google Chrome instalado y las dependencias instaladas con `npm ci`, ejecuta `npm run test:e2e` desde `frontend`. Si la muestra usa otro puerto, indica la URL del sitio en `E2E_URL`. Playwright usa un perfil temporal, simula las consultas de etiquetas y comprueba que la lista se conserva al recuperar la conexión con el catálogo.
+
+GitHub Actions construye las imágenes, verifica HTTP, ejecuta las pruebas y repite la comprobación de datos después de recrear los contenedores. El flujo usa PostgreSQL local con la muestra y funciona sin secretos de producción. Consulta la [configuración de Render](docs/architecture.md#despliegue-en-render) para conectar el histórico.
 
 ## Decisiones y alcance
 
@@ -106,11 +116,11 @@ El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muest
 2. Autoriza el cambio a plátano en la manzana y elige **Menor huella**. Ingresa 4000 y pulsa **Comparar canastas**. El mínimo es $4.050 y faltan $50. Con 4100 se propone plátano. Con 4300 se conserva la manzana y el total baja a $4.250. Fijar un producto conserva también su canal.
 3. Pulsa **Aceptar propuesta** para actualizar la lista o **Conservar original** para descartarla. En **Modo supermercado**, marca las compras. Al recargar, vuelve a entrar al modo para ver las marcas guardadas.
 
-También puedes priorizar el menor precio o la feria libre. Se comparan referencias de una misma zona y semana. Las líneas con precio personal se mantienen fijas y se descuentan del presupuesto en el dispositivo. Completa los precios pendientes antes de comparar. Si una referencia antigua carece de datos de origen, vuelve a agregarla desde el catálogo. La comparación requiere la API local.
+También puedes priorizar el menor precio o la feria libre. Se comparan referencias de una misma zona y semana. Las líneas con precio personal se mantienen fijas y se descuentan del presupuesto en el dispositivo. Completa los precios pendientes antes de comparar. Si una referencia antigua carece de datos de origen, vuelve a agregarla desde el catálogo. La comparación requiere conexión con la API.
 
 En [Swagger UI](http://localhost:8000/docs) abre `POST /api/optimizations`, pulsa **Try it out** y luego **Execute**. El ejemplo prioriza el ambiente y permite sustituir la manzana. Con `budget_clp` de 4300 la propuesta cuesta $4.250 y ahorra $2.529. Prueba 4100 para ver el cambio de fruta o 4000 para comprobar el faltante de $50.
 
 ## Uso de IA
 
-Se usó Codex como apoyo en la revisión del diseño, la implementación y la documentación. La validación incluyó pruebas automatizadas y comprobaciones locales con Docker.
+Se usó Codex como apoyo en la revisión del diseño, la implementación, la documentación y el despliegue. La validación incluyó pruebas automatizadas y comprobaciones locales y en la demo pública.
 
