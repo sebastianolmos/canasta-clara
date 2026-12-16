@@ -26,7 +26,7 @@ export function example(): Line[] {
   return ['Papa Asterix Primera', 'Tomate Larga vida Primera', 'Manzana Fuji royal Primera']
     .map(query => {
       const product = samplePage(query, 'Supermercado', 1).items[0]
-      return { ...catalogEntry(initial.week, product, product.quotes[0]), count: 1 }
+      return { id: crypto.randomUUID(), ...catalogEntry(initial.week, product, product.quotes[0]), count: 1 }
     })
 }
 

@@ -4,7 +4,7 @@ import {
   get,
   pesos,
   post,
-  RateLimitError,
+  CommunityDisabled,
   type Label,
   type PriceReportInput,
   type PriceSummary,
@@ -118,7 +118,7 @@ function BarcodeDetails({
       .catch(err => {
         if (controller.signal.aborted) return
         const message = err instanceof Error ? err.message : ''
-        if (message.includes('no están habilitados')) {
+        if (err instanceof CommunityDisabled) {
           setRemote({ summary: undefined, regionId, error: '', disabled: true })
         } else {
           setRemote({
@@ -145,10 +145,14 @@ function BarcodeDetails({
       <a href={`https://world.openfoodfacts.org/product/${label.code}`}>Open Food Facts · ODbL</a>
     </section>}
 
+    {remote.disabled && <p role="status">Los aportes están deshabilitados. Puedes ingresar tu precio privado.</p>}
     {!remote.disabled && <section className="panel community-panel" aria-labelledby="community-heading">
       <h2 id="community-heading">Referencia colaborativa · {region}</h2>
       <small>Aportes comunitarios no verificados · Distinta de ODEPA y de tu precio personal.</small>
-      {remote.error ? <p role="alert">{remote.error}</p> : !activeSummary ? <p role="status">Consultando cobertura colaborativa…</p> :
+      {remote.error ? <>
+        <p role="alert">Referencia temporalmente no disponible. {remote.error}</p>
+        <button onClick={() => setRefreshRevision(value => value + 1)}>Reintentar referencia</button>
+      </> : !activeSummary ? <p role="status">Consultando cobertura colaborativa…</p> :
         activeSummary.status === 'available' ? <>
           {activeSummary.formats.map(fmt => <div className="community-format" key={fmt.format_key}>
             <strong>{fmt.presentation} · Mediana {pesos.format(fmt.median_clp)}</strong>
@@ -299,7 +303,6 @@ export function Barcode({ regionId, region, add }: Props & { regionId: number })
         setError(err instanceof Error && err.name === 'Error'
           ? err.message
           : 'No pudimos conectar. Intenta nuevamente o ingresa el producto manualmente.')
-        if (err instanceof RateLimitError) return
       }
 
       let summary: PriceSummary | undefined
@@ -309,7 +312,7 @@ export function Barcode({ regionId, region, add }: Props & { regionId: number })
         summary = sumRes.value
       } else {
         const msg = sumRes.reason instanceof Error ? sumRes.reason.message : ''
-        if (msg.includes('no están habilitados')) communityDisabled = true
+        if (sumRes.reason instanceof CommunityDisabled) communityDisabled = true
         else summaryError = msg || 'No pudimos consultar las referencias colaborativas.'
       }
 
@@ -317,7 +320,7 @@ export function Barcode({ regionId, region, add }: Props & { regionId: number })
         code: cleanCode,
         label,
         summary,
-        summaryRegionId: sumRes.status === 'fulfilled' || communityDisabled ? regionId : undefined,
+        summaryRegionId: regionId,
         summaryError,
         communityDisabled,
       })
@@ -332,7 +335,7 @@ export function Barcode({ regionId, region, add }: Props & { regionId: number })
           }} />
       </label>
       <button disabled={loading}>{loading ? 'Consultando…' : 'Consultar código'}</button>
-      <small>Se consulta el código en Open Food Facts y la mediana colaborativa local de la región seleccionada.</small>
+      <small>Consultamos Open Food Facts y, si hay aportes habilitados, la referencia de tu región.</small>
       {error && <p role="alert">{error}</p>}
     </form>
     {queried && <BarcodeDetails

@@ -29,7 +29,7 @@ function Help() {
         <li>Activa <strong>Modo supermercado</strong> y marca cada producto a medida que compras.</li>
       </ol>
       <p>ODEPA informa promedios por semana, zona y canal de venta. El precio en tu local puede variar. Un precio ausente no equivale a $0.</p>
-      <p>Open Food Facts ayuda a identificar productos por código de barras. Los precios que ingresas en tu lista se guardan solo en este navegador; compartir un precio observado es opcional y separado.</p>
+      <p>Open Food Facts ayuda a identificar productos por código de barras. Los precios que ingresas en tu lista se guardan solo en este navegador. Si el servidor admite aportes, puedes consultar referencias regionales y compartir un precio por separado con tu autorización.</p>
       <p>Guarda una simulación para revisarla después. Cuando hayas comprado una propuesta aceptada, confírmala en <strong>Historial</strong> para incluirla en tus totales.</p>
     </dialog>
   </>
@@ -104,47 +104,49 @@ function App() {
       <a href="#lista" className="list-link" aria-live="polite"><ListChecks size={18} />Mi lista ({count})</a>
     </header>
     <main>
-      <section>
-        <h1>Precios semanales</h1>
-        <p>Compara precios promedio y arma tu lista de compras.</p>
-        <UpdateNotice />
-        <div role="status">{!connected ?
-          'Sin conexión. Puedes editar y marcar tu lista. Consultar el catálogo completo, comparar canastas, buscar códigos y compartir precios requiere conexión al servidor.' :
-          available ? 'Servidor disponible.' : error ?
-          <>{error} <button className="light" onClick={() => {
-            setAttempt(previous => previous + 1); setError('')
-          }}>Reintentar</button></> : 'Conectando al catálogo… Puedes editar tu lista.'}</div>
-        <label>Región
-          <select ref={regionSelect} value={tab === 'Catálogo' ? catalogRegion : region} onChange={e => {
-            const selected = Number(e.target.value)
-            setAllRegions(selected === 0)
-            if (selected) setRegion(selected)
-            setTarget(prev => ({ revision: prev.revision + 1 }))
-          }}>
-            {tab === 'Catálogo' && <option value={0}>Todas las regiones</option>}
-            {regions.map((name, id) => name && <option key={name} value={id}>{name}</option>)}
-          </select>
-        </label>
-        <nav aria-label="Agregar productos">
-          {['Catálogo', 'Código de barras', 'Ingreso manual'].map(value =>
-            <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>{value}</button>)}
-        </nav>
-        {tab === 'Catálogo' ?
-          <PriceTable key={target.revision} region={catalogRegion} target={target.zone}
-            markets={(markets ?? sampleCoverage).filter(m => allRegions || m.region_id === region)}
-            online={available} add={list.add} context={context} back={returnToContext} /> :
-          tab === 'Código de barras' ? available ?
-            <Barcode regionId={region} region={regions[region]} add={list.add} /> : <>
-              <p>Consultar códigos y compartir precios requiere conexión al servidor.</p>
-              <Manual region={regions[region]} add={list.add} />
-            </> :
-            <Manual region={regions[region]} add={list.add} />}
-        <footer>
-          <a href="https://datos.odepa.gob.cl/dataset/precios-consumidor">Datos de ODEPA <ArrowUpRight size={15} /></a>
-          <small>Los promedios históricos pueden diferir del precio en cada local.</small>
-        </footer>
-      </section>
-      <ShoppingList {...list} available={available} record={history.save} />
+      <div className="workspace">
+        <section>
+          <h1>Precios semanales</h1>
+          <p>Compara precios promedio y arma tu lista de compras.</p>
+          <UpdateNotice />
+          <div role="status">{!connected ?
+            'Sin conexión. Puedes editar y marcar tu lista. Consultar el catálogo completo, comparar canastas, buscar códigos y compartir precios requiere conexión al servidor.' :
+            available ? 'Servidor disponible.' : error ?
+            <>{error} <button className="light" onClick={() => {
+              setAttempt(previous => previous + 1); setError('')
+            }}>Reintentar</button></> : 'Conectando al catálogo… Puedes editar tu lista.'}</div>
+          <label>Región
+            <select ref={regionSelect} value={tab === 'Catálogo' ? catalogRegion : region} onChange={e => {
+              const selected = Number(e.target.value)
+              setAllRegions(selected === 0)
+              if (selected) setRegion(selected)
+              setTarget(prev => ({ revision: prev.revision + 1 }))
+            }}>
+              {tab === 'Catálogo' && <option value={0}>Todas las regiones</option>}
+              {regions.map((name, id) => name && <option key={name} value={id}>{name}</option>)}
+            </select>
+          </label>
+          <nav aria-label="Agregar productos">
+            {['Catálogo', 'Código de barras', 'Ingreso manual'].map(value =>
+              <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>{value}</button>)}
+          </nav>
+          {tab === 'Catálogo' ?
+            <PriceTable key={target.revision} region={catalogRegion} target={target.zone}
+              markets={(markets ?? sampleCoverage).filter(m => allRegions || m.region_id === region)}
+              online={available} add={list.add} context={context} back={returnToContext} /> :
+            tab === 'Código de barras' ? available ?
+              <Barcode regionId={region} region={regions[region]} add={list.add} /> : <>
+                <p>Consultar códigos y compartir precios requiere conexión al servidor.</p>
+                <Manual region={regions[region]} add={list.add} />
+              </> :
+              <Manual region={regions[region]} add={list.add} />}
+          <footer>
+            <a href="https://datos.odepa.gob.cl/dataset/precios-consumidor">Datos de ODEPA <ArrowUpRight size={15} /></a>
+            <small>Los promedios históricos pueden diferir del precio en cada local.</small>
+          </footer>
+        </section>
+        <ShoppingList {...list} available={available} record={history.save} records={history.records} />
+      </div>
       <HistoryPanel {...history} />
     </main>
     <footer className="credit">Desarrollado por <a href="https://solmos.dev">Sebastian Olmos</a></footer>

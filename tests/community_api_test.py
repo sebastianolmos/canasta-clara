@@ -60,7 +60,9 @@ def test_default_disabled_and_secret_validation(api, monkeypatch):
     monkeypatch.setattr(api.settings, "community_prices_enabled", False)
     client = TestClient(api.app)
     today = today_chile().isoformat()
-    assert client.get("/api/products/7800159081409/price-summary").status_code == 503
+    response = client.get("/api/products/7800159081409/price-summary")
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "community_disabled"
     assert client.get("/api/products/7800159081409/prices").status_code == 503
     assert client.post("/api/price-reports", json={
         "barcode": "7800159081409",

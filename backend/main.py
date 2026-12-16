@@ -110,7 +110,7 @@ def _require_community() -> tuple[Engine, str]:
         or settings.community_hmac_secret is None
     ):
         raise HTTPException(
-            503, "Los precios colaborativos no están habilitados en este servidor."
+            503, detail={"code": "community_disabled", "message": "Aportes deshabilitados."},
         )
     return community_engine, settings.community_hmac_secret.get_secret_value()
 

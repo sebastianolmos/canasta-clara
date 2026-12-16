@@ -25,9 +25,9 @@ Abre [Canasta Clara](http://localhost:5173) cuando arranque el servicio web. Pue
 1. Busca «papa» y abre la ficha Asterix de primera. Compara los rangos y promedios por kilo de feria ($1.100) y supermercado ($2.153).
 2. Agrega la de feria y pulsa +. El subtotal para dos kilos es $2.200. Ingresa 1250 como precio personal y recarga la página. Debes conservar los dos kilos y el subtotal de $2.500.
 3. Elige Tarapacá y usa «Ingreso manual». Las 16 regiones admiten productos propios. Los artículos sin precio quedan pendientes y se excluyen del subtotal.
-4. En «Código de barras» consulta `7800159081409`. Si hay conexión con Open Food Facts verás los datos disponibles de la etiqueta. Prueba también `0000000000000` como ejemplo de código desconocido. Puedes completar el nombre, presentación y precio localmente, usar la mediana colaborativa cuando existan al menos cinco orígenes vigentes en la región o compartir por separado un precio observado con consentimiento explícito.
+4. En «Código de barras» consulta `7800159081409`. Si hay conexión con Open Food Facts verás los datos disponibles de la etiqueta. Prueba también `0000000000000` como ejemplo de código desconocido. Puedes completar el nombre, presentación y precio localmente. Si el servidor admite aportes, puedes usar la mediana colaborativa cuando existan al menos cinco orígenes vigentes en la región o compartir por separado un precio observado con consentimiento explícito.
 
-La lista y sus precios se guardan en el almacenamiento local del navegador para este sitio. Cambiar de región conserva las líneas con su origen. Quitar una línea borra también su precio personal. Si borras los datos del sitio se pierde la lista.
+La lista y sus precios se guardan en el almacenamiento local del navegador para este sitio. Las pestañas del mismo perfil sincronizan la lista. Si dos cambios se contradicen, revisa la versión guardada. Para una edición en conflicto puedes agregar tu versión como otra línea. Al cambiar la lista debes volver a comparar. Cambiar de región conserva las líneas con su origen. Quitar una línea borra también su precio personal. Si borras los datos del sitio se pierde la lista.
 
 | Dirección | Resultado esperado |
 | --- | --- |
@@ -114,7 +114,7 @@ npm run build
 npm run dev
 ```
 
-El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muestra en localhost:5173, Google Chrome instalado y las dependencias instaladas con `npm ci`, ejecuta `npm run test:e2e` desde `frontend`. Si la muestra usa otro puerto, indica la URL del sitio en `E2E_URL`. Playwright usa un perfil temporal, simula las consultas de etiquetas y comprueba la recuperación del catálogo, el flujo de compra y los totales del historial.
+El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muestra iniciada mediante Docker Compose en localhost:5173, Google Chrome instalado y las dependencias instaladas con `npm ci`, ejecuta `npm run test:e2e` desde `frontend`. Si la muestra usa otro puerto, indica la URL del sitio en `E2E_URL`. Cada ejecución inicia una API temporal con cuotas propias sobre la misma base de muestra y la detiene al terminar. Los aportes sintéticos quedan en esa base. Playwright usa un perfil temporal, simula las consultas de etiquetas y comprueba la recuperación del catálogo, el flujo de compra y los totales del historial.
 
 Después de `npm run build`, ejecuta `npm run test:pwa` desde `frontend` con Chrome instalado. La prueba levanta su propio sitio local, simula la API y comprueba la recarga offline, la reconexión y el paso a una segunda versión. Para volver al servidor Vite en el mismo origen tras probar la PWA, usa otro perfil de navegador o pulsa **Unregister** en **Application → Service Workers** y recarga. La baja del service worker conserva el almacenamiento de la lista.
 
@@ -150,7 +150,7 @@ Con la muestra y la API local, busca papa Asterix. Verás un único precio seman
 
 ## Uso de IA
 
-Se usó Codex como apoyo en la revisión del diseño, la implementación, la documentación y el despliegue. La validación de la aplicación incluyó pruebas automatizadas y comprobaciones locales y en la demo pública. Para el historial y su panel, Codex implementó la interfaz y el almacenamiento local, documentó sus límites y verificó los recorridos en Chrome contra la muestra local.
+Se usó Codex como apoyo en la revisión del diseño, la implementación, la documentación y el despliegue. La validación de la aplicación incluyó pruebas automatizadas y comprobaciones locales y en la demo pública. Para el historial y su panel, Codex implementó la interfaz y el almacenamiento local, documentó sus límites y verificó los recorridos en Chrome contra la muestra local. También implementó la sincronización entre pestañas, los avisos de compra y disponibilidad de aportes, y las pruebas de concurrencia y visibilidad del historial.
 
 Para la evolución semanal, Codex implementó la consulta y la vista del catálogo, actualizó la documentación y ejecutó las verificaciones locales del incremento. Para la planificación temporal y orientación estacional, y para el sistema opcional de precios colaborativos por código de barras (migración aislada, seudonimización por HMAC, cálculo de medianas con umbral de cobertura e integración con referencias fijas), Antigravity diseñó e implementó los módulos de dominio, la API y la interfaz, documentó sus límites y ejecutó las pruebas automatizadas y en navegador local.
 

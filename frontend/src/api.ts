@@ -111,8 +111,11 @@ async function request(path: string, options: RequestInit) {
   }
 }
 
+export class CommunityDisabled extends Error {}
+
 export async function responseError(response: Response, fallback: string): Promise<Error> {
   const { detail } = (await response.json().catch(() => null)) ?? {}
+  if (detail?.code === 'community_disabled') return new CommunityDisabled(detail.message)
   if (response.status === 429) {
     const seconds = Number(response.headers.get('Retry-After'))
     const message = typeof detail === 'string' ? detail : 'Hay demasiadas solicitudes.'

@@ -8,7 +8,7 @@ interface Props {
   lines: Line[]
   subtotal: number
   pending: number
-  save: (lines: Line[]) => void
+  save: (lines: Line[]) => Promise<boolean>
   record: ReturnType<typeof useHistory>['save']
 }
 
@@ -96,9 +96,8 @@ function Comparison({ lines, subtotal, save, record, budget, profile, valid }: P
     setDraft(undefined)
     setError('')
   }
-  function accept(lines: Line[], value: ReturnType<typeof snapshot>) {
-    record(value, true)
-    save(lines)
+  async function accept(lines: Line[], value: ReturnType<typeof snapshot>) {
+    if (await save(lines)) record(value, true)
     close()
   }
   const result = draft?.result ?? base

@@ -1,11 +1,12 @@
+import { compareBasket, isolate } from './helpers.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const baseUrl = process.env.E2E_URL || 'http://localhost:5173'
-  const uniqueSuffix = String(Date.now()).slice(-7)
-  const realBarcode = `780999${uniqueSuffix}` // 13 digits, fresh per run against local PostgreSQL
+  const uniqueSuffix = String(Date.now()).slice(-10)
+  const realBarcode = `299${uniqueSuffix}` // 13 digits, fresh per run against local PostgreSQL
   const outageBarcode = '7802200365759'
 
   // 1. Real backend flow: private personal entry never posts, consent is enforced,
@@ -16,6 +17,7 @@ try {
     timezoneId: 'America/Santiago',
   })
   const page = await contextA.newPage()
+  await isolate(page)
   page.setDefaultTimeout(10000)
 
   let reportPosts = 0
@@ -39,22 +41,25 @@ try {
   const list = page.locator('#lista')
   const inList = text => list.getByText(text, { exact: true }).first().waitFor()
 
-  async function compareRecoveringQuota() {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const reqPromise = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/optimizations'))
-      const resPromise = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/optimizations'))
-      await button('Comparar canastas').click()
-      const [req, res] = await Promise.all([reqPromise, resPromise])
-      if (res.status() !== 429) return req.postDataJSON()
-      const retryAfter = Number(res.headers()['retry-after'] || '10')
-      await new Promise(resolve => setTimeout(resolve, (retryAfter + 1) * 1000))
-    }
-    throw new Error('Optimization quota did not recover after Retry-After')
-  }
-
   await button('Código de barras').click()
   await page.getByLabel('Código de barras').fill(realBarcode)
   await button('Consultar código').click()
+  await page.getByText(/Sin precios colaborativos vigentes en Metropolitana de Santiago/).waitFor()
+  const summary = `**/api/products/${realBarcode}/price-summary*`
+  await page.route(summary, route => route.fulfill({
+    status: 503, json: { detail: { code: 'community_disabled', message: 'Disabled' } },
+  }), { times: 1 })
+  await button('Consultar código').click()
+  await page.getByText(/aportes están deshabilitados/).waitFor()
+  await page.getByRole('heading', { name: 'Salsa de Tomate' }).waitFor()
+  await page.locator('form [name=price]').waitFor()
+  assert.equal(await button('Compartir un precio observado').count(), 0)
+  await page.route(summary, route => route.fulfill({
+    status: 503, json: { detail: 'Intenta más tarde' },
+  }), { times: 1 })
+  await button('Consultar código').click()
+  await page.getByText(/Referencia temporalmente no disponible/).waitFor()
+  await button('Reintentar referencia').click()
   await page.getByText(/Sin precios colaborativos vigentes en Metropolitana de Santiago/).waitFor()
 
   // Private personal add and personal price edit in list must NEVER send a price report.
@@ -99,6 +104,7 @@ try {
     timezoneId: 'America/Santiago',
   })
   const pageB = await contextB.newPage()
+  await isolate(pageB)
   await pageB.route(`**/api/products/${realBarcode}`, route => route.fulfill({
     json: { code: realBarcode, name: 'Salsa de Tomate', quantity: '200 g' },
   }))
@@ -201,7 +207,7 @@ try {
     // Budget $6.250 discounts the $2.000 collaborative reference ONCE -> sends budget_clp = 4250 to ODEPA optimizer.
     const budget = list.getByLabel('Presupuesto')
     await budget.fill('6250')
-    const optBody = await compareRecoveringQuota()
+    const optBody = await compareBasket(page)
     assert.equal(optBody.budget_clp, 4250)
     assert.equal(optBody.lines.length, 3)
     await inList('Propuesta · $6.250')
@@ -213,7 +219,7 @@ try {
     await inList('$8.629')
     await list.getByText('Referencia colaborativa por presentación · $2.000 (reemplazada por tu precio personal)', { exact: true }).waitFor()
     await budget.fill('6100')
-    const replacedBody = await compareRecoveringQuota()
+    const replacedBody = await compareBasket(page)
     assert.equal(replacedBody.budget_clp, 4250)
     await inList('Propuesta · $6.100')
 
@@ -222,7 +228,7 @@ try {
     await list.locator('[name=price]').nth(3).fill('')
     await inList('$8.779')
     await budget.fill('6250')
-    await compareRecoveringQuota()
+    await compareBasket(page)
     await inList('Propuesta · $6.250')
     await button('Aceptar propuesta').click()
     const history = page.getByRole('region', { name: 'Historial de ahorro e impacto' })
