@@ -46,6 +46,31 @@ def test_catalog(api):
     )
 
 
+def test_cors(api):
+    client = TestClient(api.app)
+    origin = "http://localhost:5173"
+    headers = {"Origin": origin, "Access-Control-Request-Method": "POST",
+               "Access-Control-Request-Headers": "content-type"}
+    path = "/api/optimizations"
+    response = client.options(path, headers=headers)
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
+
+    foreign = {"Origin": "https://example.org"}
+    response = client.options(path, headers={**headers, **foreign})
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers
+    assert "access-control-allow-origin" not in client.get("/api/health", headers=foreign).headers
+
+
+def test_invalid_database_url_is_hidden(api):
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError) as error:
+        api.Settings(database_url="invalid://user:private-value@example.org")
+    assert "private-value" not in str(error.value)
+
+
 def test_unavailable(api, monkeypatch):
     def unavailable():
         raise OperationalError(None, None, Exception("private details"))

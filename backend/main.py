@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import AnyHttpUrl, PostgresDsn
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -16,6 +16,8 @@ from .optimizations import Basket, Result, optimize
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(hide_input_in_errors=True)
+
     off_user_agent: str = "CanastaClara/0.2 (https://github.com/sebastianolmos/canasta-clara)"
     database_url: PostgresDsn
     web_origin: AnyHttpUrl = AnyHttpUrl("http://localhost:5173")
@@ -24,6 +26,7 @@ class Settings(BaseSettings):
 settings = Settings()
 engine = create_engine(
     str(settings.database_url),
+    hide_parameters=True,
     pool_pre_ping=True,
     pool_size=4,
     max_overflow=0,
