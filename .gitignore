@@ -1,0 +1,14 @@
+__pycache__/
+.env
+.env.*
+!.env.example
+.venv/
+.pytest_cache/
+node_modules/
+dist/
+data/raw/
+/data/markets.csv
+/data/products.csv
+/data/prices.csv.gz
+/data/summary.json
+*.log

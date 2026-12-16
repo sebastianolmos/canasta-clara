@@ -1,0 +1,1169 @@
+{
+  "source": "ODEPA",
+  "week_start": "2026-12-07",
+  "week_end": "2026-12-11",
+  "region_id": 13,
+  "sector": "Centro",
+  "markets": [
+    {
+      "id": "87",
+      "region_id": "13",
+      "region": "Región Metropolitana de Santiago",
+      "sector": "Centro",
+      "channel": "Feria libre"
+    },
+    {
+      "id": "89",
+      "region_id": "13",
+      "region": "Región Metropolitana de Santiago",
+      "sector": "Centro",
+      "channel": "Supermercado"
+    }
+  ],
+  "items": [
+    {
+      "id": "160",
+      "category": "Frutas",
+      "description": "Arándano (blue)|Sin especificar|Primera",
+      "food": "Arándano (blue)",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Berries & Grapes",
+      "kg_co2e_per_kg": "1.53",
+      "prices": {
+        "Feria libre": 6000,
+        "Supermercado": 14966
+      },
+      "ranges": {
+        "Feria libre": [
+          4000,
+          8000
+        ],
+        "Supermercado": [
+          14966,
+          14966
+        ]
+      }
+    },
+    {
+      "id": "35",
+      "category": "Frutas",
+      "description": "Cereza|Lapins|Primera",
+      "food": "Cereza",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Fruit",
+      "kg_co2e_per_kg": "1.05",
+      "prices": {
+        "Feria libre": 850,
+        "Supermercado": 5680
+      },
+      "ranges": {
+        "Feria libre": [
+          700,
+          1000
+        ],
+        "Supermercado": [
+          5380,
+          5980
+        ]
+      }
+    },
+    {
+      "id": "36",
+      "category": "Frutas",
+      "description": "Cereza|Santina|Primera",
+      "food": "Cereza",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Fruit",
+      "kg_co2e_per_kg": "1.05",
+      "prices": {
+        "Feria libre": 600,
+        "Supermercado": 5435
+      },
+      "ranges": {
+        "Feria libre": [
+          600,
+          600
+        ],
+        "Supermercado": [
+          4290,
+          6490
+        ]
+      }
+    },
+    {
+      "id": "151",
+      "category": "Frutas",
+      "description": "Chirimoya|Sin especificar|Primera",
+      "food": "Chirimoya",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Fruit",
+      "kg_co2e_per_kg": "1.05",
+      "prices": {
+        "Feria libre": 3750,
+        "Supermercado": 3940
+      },
+      "ranges": {
+        "Feria libre": [
+          3500,
+          4000
+        ],
+        "Supermercado": [
+          3490,
+          4390
+        ]
+      }
+    },
+    {
+      "id": "302",
+      "category": "Frutas",
+      "description": "Damasco|Modesto|Primera",
+      "food": "Damasco",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Fruit",
+      "kg_co2e_per_kg": "1.05",
+      "prices": {
+        "Feria libre": 2250,
+        "Supermercado": 3690
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          3000
+        ],
+        "Supermercado": [
+          3690,
+          3690
+        ]
+      }
+    },
+    {
+      "id": "38",
+      "category": "Frutas",
+      "description": "Frutilla|Sin especificar|Primera",
+      "food": "Frutilla",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Berries & Grapes",
+      "kg_co2e_per_kg": "1.53",
+      "prices": {
+        "Feria libre": 1550,
+        "Supermercado": 8807
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          1600
+        ],
+        "Supermercado": [
+          7980,
+          9633
+        ]
+      }
+    },
+    {
+      "id": "152",
+      "category": "Frutas",
+      "description": "Kiwi|Hayward|Primera",
+      "food": "Kiwi",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Fruit",
+      "kg_co2e_per_kg": "1.05",
+      "prices": {
+        "Feria libre": 3500,
+        "Supermercado": 4060
+      },
+      "ranges": {
+        "Feria libre": [
+          3500,
+          3500
+        ],
+        "Supermercado": [
+          3390,
+          4290
+        ]
+      }
+    },
+    {
+      "id": "39",
+      "category": "Frutas",
+      "description": "Limón|Sin especificar|1a amarillo",
+      "food": "Limón",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Citrus Fruit",
+      "kg_co2e_per_kg": "0.39",
+      "prices": {
+        "Feria libre": 750,
+        "Supermercado": 1779
+      },
+      "ranges": {
+        "Feria libre": [
+          700,
+          800
+        ],
+        "Supermercado": [
+          1390,
+          1990
+        ]
+      }
+    },
+    {
+      "id": "40",
+      "category": "Frutas",
+      "description": "Limón|Sin especificar|1a plateado",
+      "food": "Limón",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Citrus Fruit",
+      "kg_co2e_per_kg": "0.39",
+      "prices": {
+        "Feria libre": 850,
+        "Supermercado": 1894
+      },
+      "ranges": {
+        "Feria libre": [
+          700,
+          1000
+        ],
+        "Supermercado": [
+          1590,
+          1990
+        ]
+      }
+    },
+    {
+      "id": "42",
+      "category": "Frutas",
+      "description": "Limón|Sin especificar|2a plateado",
+      "food": "Limón",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Citrus Fruit",
+      "kg_co2e_per_kg": "0.39",
+      "prices": {
+        "Feria libre": 750,
+        "Supermercado": 1570
+      },
+      "ranges": {
+        "Feria libre": [
+          700,
+          800
+        ],
+        "Supermercado": [
+          1550,
+          1590
+        ]
+      }
+    },
+    {
+      "id": "126",
+      "category": "Frutas",
+      "description": "Mandarina|Murcott|Primera",
+      "food": "Mandarina",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Citrus Fruit",
+      "kg_co2e_per_kg": "0.39",
+      "prices": {
+        "Feria libre": 1667,
+        "Supermercado": 2510
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          1800
+        ],
+        "Supermercado": [
+          2490,
+          2550
+        ]
+      }
+    },
+    {
+      "id": "157",
+      "category": "Frutas",
+      "description": "Mandarina|Murcott|Segunda",
+      "food": "Mandarina",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Citrus Fruit",
+      "kg_co2e_per_kg": "0.39",
+      "prices": {
+        "Feria libre": 1000,
+        "Supermercado": 2490
+      },
+      "ranges": {
+        "Feria libre": [
+          1000,
+          1000
+        ],
+        "Supermercado": [
+          2490,
+          2490
+        ]
+      }
+    },
+    {
+      "id": "43",
+      "category": "Frutas",
+      "description": "Mango|Sin especificar|Primera",
+      "food": "Mango",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Fruit",
+      "kg_co2e_per_kg": "1.05",
+      "prices": {
+        "Feria libre": 3500,
+        "Supermercado": 3057
+      },
+      "ranges": {
+        "Feria libre": [
+          3000,
+          4000
+        ],
+        "Supermercado": [
+          2990,
+          3190
+        ]
+      }
+    },
+    {
+      "id": "44",
+      "category": "Frutas",
+      "description": "Manzana|Fuji royal|Primera",
+      "food": "Manzana",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Apples",
+      "kg_co2e_per_kg": "0.43",
+      "prices": {
+        "Feria libre": 1650,
+        "Supermercado": 2547
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          1800
+        ],
+        "Supermercado": [
+          2490,
+          2590
+        ]
+      }
+    },
+    {
+      "id": "45",
+      "category": "Frutas",
+      "description": "Manzana|Fuji royal|Segunda",
+      "food": "Manzana",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Apples",
+      "kg_co2e_per_kg": "0.43",
+      "prices": {
+        "Feria libre": 1000,
+        "Supermercado": 2450
+      },
+      "ranges": {
+        "Feria libre": [
+          1000,
+          1000
+        ],
+        "Supermercado": [
+          2450,
+          2450
+        ]
+      }
+    },
+    {
+      "id": "46",
+      "category": "Frutas",
+      "description": "Manzana|Granny Smith|Primera",
+      "food": "Manzana",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Apples",
+      "kg_co2e_per_kg": "0.43",
+      "prices": {
+        "Feria libre": 1650,
+        "Supermercado": 2547
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          1800
+        ],
+        "Supermercado": [
+          2490,
+          2590
+        ]
+      }
+    },
+    {
+      "id": "167",
+      "category": "Frutas",
+      "description": "Manzana|Granny Smith|Segunda",
+      "food": "Manzana",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Apples",
+      "kg_co2e_per_kg": "0.43",
+      "prices": {
+        "Feria libre": 1000,
+        "Supermercado": 2190
+      },
+      "ranges": {
+        "Feria libre": [
+          1000,
+          1000
+        ],
+        "Supermercado": [
+          2190,
+          2190
+        ]
+      }
+    },
+    {
+      "id": "47",
+      "category": "Frutas",
+      "description": "Naranja|Lane Late|Primera",
+      "food": "Naranja",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Citrus Fruit",
+      "kg_co2e_per_kg": "0.39",
+      "prices": {
+        "Feria libre": 1200,
+        "Supermercado": 2695
+      },
+      "ranges": {
+        "Feria libre": [
+          1200,
+          1200
+        ],
+        "Supermercado": [
+          2590,
+          2850
+        ]
+      }
+    },
+    {
+      "id": "49",
+      "category": "Frutas",
+      "description": "Naranja|Valencia|Primera",
+      "food": "Naranja",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Citrus Fruit",
+      "kg_co2e_per_kg": "0.39",
+      "prices": {
+        "Feria libre": 1350,
+        "Supermercado": 2703
+      },
+      "ranges": {
+        "Feria libre": [
+          1200,
+          1500
+        ],
+        "Supermercado": [
+          2590,
+          2850
+        ]
+      }
+    },
+    {
+      "id": "54",
+      "category": "Frutas",
+      "description": "Palta|Hass|Primera",
+      "food": "Palta",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 4650,
+        "Supermercado": 6033
+      },
+      "ranges": {
+        "Feria libre": [
+          4500,
+          4800
+        ],
+        "Supermercado": [
+          5490,
+          6390
+        ]
+      }
+    },
+    {
+      "id": "56",
+      "category": "Frutas",
+      "description": "Pera|Packham's Triumph|Primera",
+      "food": "Pera",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Fruit",
+      "kg_co2e_per_kg": "1.05",
+      "prices": {
+        "Feria libre": 1900,
+        "Supermercado": 2133
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          2300
+        ],
+        "Supermercado": [
+          2090,
+          2190
+        ]
+      }
+    },
+    {
+      "id": "57",
+      "category": "Frutas",
+      "description": "Pera|Packham's Triumph|Segunda",
+      "food": "Pera",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Fruit",
+      "kg_co2e_per_kg": "1.05",
+      "prices": {
+        "Feria libre": 1000,
+        "Supermercado": 1790
+      },
+      "ranges": {
+        "Feria libre": [
+          1000,
+          1000
+        ],
+        "Supermercado": [
+          1790,
+          1790
+        ]
+      }
+    },
+    {
+      "id": "58",
+      "category": "Frutas",
+      "description": "Plátano|Sin especificar|Primera",
+      "food": "Plátano",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Bananas",
+      "kg_co2e_per_kg": "0.86",
+      "prices": {
+        "Feria libre": 1450,
+        "Supermercado": 1473
+      },
+      "ranges": {
+        "Feria libre": [
+          1400,
+          1500
+        ],
+        "Supermercado": [
+          1450,
+          1490
+        ]
+      }
+    },
+    {
+      "id": "61",
+      "category": "Hortalizas",
+      "description": "Ajo|Chino|Primera",
+      "food": "Ajo",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 300,
+        "Supermercado": 451
+      },
+      "ranges": {
+        "Feria libre": [
+          300,
+          300
+        ],
+        "Supermercado": [
+          363,
+          545
+        ]
+      }
+    },
+    {
+      "id": "62",
+      "category": "Hortalizas",
+      "description": "Apio|Americana (o)|Primera",
+      "food": "Apio",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 1567,
+        "Supermercado": 1427
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          1700
+        ],
+        "Supermercado": [
+          1390,
+          1490
+        ]
+      }
+    },
+    {
+      "id": "63",
+      "category": "Hortalizas",
+      "description": "Brócoli|Sin especificar|Primera",
+      "food": "Brócoli",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 1567,
+        "Supermercado": 1561
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          1700
+        ],
+        "Supermercado": [
+          1490,
+          1590
+        ]
+      }
+    },
+    {
+      "id": "67",
+      "category": "Hortalizas",
+      "description": "Coliflor|Sin especificar|Primera",
+      "food": "Coliflor",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 1500,
+        "Supermercado": 1670
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          1500
+        ],
+        "Supermercado": [
+          1590,
+          1790
+        ]
+      }
+    },
+    {
+      "id": "176",
+      "category": "Hortalizas",
+      "description": "Espárragos|Sin especificar|Primera",
+      "food": "Espárragos",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Vegetables",
+      "kg_co2e_per_kg": "0.53",
+      "prices": {
+        "Feria libre": 2000,
+        "Supermercado": 7912
+      },
+      "ranges": {
+        "Feria libre": [
+          2000,
+          2000
+        ],
+        "Supermercado": [
+          7912,
+          7912
+        ]
+      }
+    },
+    {
+      "id": "68",
+      "category": "Hortalizas",
+      "description": "Espinaca|Sin especificar|Primera",
+      "food": "Espinaca",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Vegetables",
+      "kg_co2e_per_kg": "0.53",
+      "prices": {
+        "Feria libre": 3400,
+        "Supermercado": 3284
+      },
+      "ranges": {
+        "Feria libre": [
+          2800,
+          4000
+        ],
+        "Supermercado": [
+          3180,
+          3380
+        ]
+      }
+    },
+    {
+      "id": "69",
+      "category": "Hortalizas",
+      "description": "Lechuga|Conconina(o)|Primera",
+      "food": "Lechuga",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 1250,
+        "Supermercado": 1379
+      },
+      "ranges": {
+        "Feria libre": [
+          1000,
+          1500
+        ],
+        "Supermercado": [
+          1290,
+          1420
+        ]
+      }
+    },
+    {
+      "id": "70",
+      "category": "Hortalizas",
+      "description": "Lechuga|Escarola|Primera",
+      "food": "Lechuga",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 1250,
+        "Supermercado": 1413
+      },
+      "ranges": {
+        "Feria libre": [
+          1000,
+          1500
+        ],
+        "Supermercado": [
+          1290,
+          1690
+        ]
+      }
+    },
+    {
+      "id": "74",
+      "category": "Hortalizas",
+      "description": "Papa|Asterix|Primera",
+      "food": "Papa",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Potatoes",
+      "kg_co2e_per_kg": "0.46",
+      "prices": {
+        "Feria libre": 1100,
+        "Supermercado": 2153
+      },
+      "ranges": {
+        "Feria libre": [
+          1000,
+          1200
+        ],
+        "Supermercado": [
+          2090,
+          2190
+        ]
+      }
+    },
+    {
+      "id": "78",
+      "category": "Hortalizas",
+      "description": "Pepino ensalada|Sin especificar|Primera",
+      "food": "Pepino ensalada",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 550,
+        "Supermercado": 862
+      },
+      "ranges": {
+        "Feria libre": [
+          500,
+          600
+        ],
+        "Supermercado": [
+          850,
+          890
+        ]
+      }
+    },
+    {
+      "id": "80",
+      "category": "Hortalizas",
+      "description": "Pimiento|Cuatro cascos verde|Primera",
+      "food": "Pimiento",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 900,
+        "Supermercado": 1078
+      },
+      "ranges": {
+        "Feria libre": [
+          800,
+          1000
+        ],
+        "Supermercado": [
+          1050,
+          1150
+        ]
+      }
+    },
+    {
+      "id": "82",
+      "category": "Hortalizas",
+      "description": "Pimiento|Zafiro rojo|Primera",
+      "food": "Pimiento",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 1150,
+        "Supermercado": 1813
+      },
+      "ranges": {
+        "Feria libre": [
+          1000,
+          1300
+        ],
+        "Supermercado": [
+          1790,
+          1890
+        ]
+      }
+    },
+    {
+      "id": "84",
+      "category": "Hortalizas",
+      "description": "Pimiento|Zafiro verde|Primera",
+      "food": "Pimiento",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 833,
+        "Supermercado": 1076
+      },
+      "ranges": {
+        "Feria libre": [
+          700,
+          1000
+        ],
+        "Supermercado": [
+          1050,
+          1150
+        ]
+      }
+    },
+    {
+      "id": "128",
+      "category": "Hortalizas",
+      "description": "Repollo|Crespo record|Primera",
+      "food": "Repollo",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 2300,
+        "Supermercado": 1750
+      },
+      "ranges": {
+        "Feria libre": [
+          2000,
+          2600
+        ],
+        "Supermercado": [
+          1750,
+          1750
+        ]
+      }
+    },
+    {
+      "id": "91",
+      "category": "Hortalizas",
+      "description": "Tomate|Larga vida|Primera",
+      "food": "Tomate",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Tomatoes",
+      "kg_co2e_per_kg": "2.09",
+      "prices": {
+        "Feria libre": 1500,
+        "Supermercado": 2079
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          1500
+        ],
+        "Supermercado": [
+          2050,
+          2090
+        ]
+      }
+    },
+    {
+      "id": "92",
+      "category": "Hortalizas",
+      "description": "Tomate|Larga vida|Segunda",
+      "food": "Tomate",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Tomatoes",
+      "kg_co2e_per_kg": "2.09",
+      "prices": {
+        "Feria libre": 1000,
+        "Supermercado": 2090
+      },
+      "ranges": {
+        "Feria libre": [
+          1000,
+          1000
+        ],
+        "Supermercado": [
+          2090,
+          2090
+        ]
+      }
+    },
+    {
+      "id": "93",
+      "category": "Hortalizas",
+      "description": "Zanahoria|Sin especificar|Primera",
+      "food": "Zanahoria",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Root Vegetables",
+      "kg_co2e_per_kg": "0.43",
+      "prices": {
+        "Feria libre": 900,
+        "Supermercado": 1472
+      },
+      "ranges": {
+        "Feria libre": [
+          800,
+          1000
+        ],
+        "Supermercado": [
+          1000,
+          1590
+        ]
+      }
+    },
+    {
+      "id": "94",
+      "category": "Hortalizas",
+      "description": "Zapallo italiano|Sin especificar|Primera",
+      "food": "Zapallo italiano",
+      "unit": "$/unidad",
+      "measure": "unit",
+      "amount": "1",
+      "pack": "1",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 450,
+        "Supermercado": 913
+      },
+      "ranges": {
+        "Feria libre": [
+          400,
+          500
+        ],
+        "Supermercado": [
+          890,
+          950
+        ]
+      }
+    },
+    {
+      "id": "96",
+      "category": "Hortalizas",
+      "description": "Zapallo|Camote|1a nueva(o)",
+      "food": "Zapallo",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Vegetables",
+      "kg_co2e_per_kg": "0.53",
+      "prices": {
+        "Feria libre": 3000,
+        "Supermercado": 3231
+      },
+      "ranges": {
+        "Feria libre": [
+          3000,
+          3000
+        ],
+        "Supermercado": [
+          2414,
+          3500
+        ]
+      }
+    },
+    {
+      "id": "182",
+      "category": "Hortalizas",
+      "description": "Zapallo|Paine|1a nueva(o)",
+      "food": "Zapallo",
+      "unit": "$/kilo",
+      "measure": "g",
+      "amount": "1000",
+      "pack": "0",
+      "factor": "Other Vegetables",
+      "kg_co2e_per_kg": "0.53",
+      "prices": {
+        "Feria libre": 1500,
+        "Supermercado": 3557
+      },
+      "ranges": {
+        "Feria libre": [
+          1500,
+          1500
+        ],
+        "Supermercado": [
+          3557,
+          3557
+        ]
+      }
+    },
+    {
+      "id": "154",
+      "category": "Lácteos - Huevos - Margarinas",
+      "description": "Huevo blanco grande (primera)",
+      "food": "Huevo blanco grande (primera)",
+      "unit": "$/bandeja 12 unidades",
+      "measure": "unit",
+      "amount": "12",
+      "pack": "12",
+      "factor": "",
+      "kg_co2e_per_kg": "",
+      "prices": {
+        "Feria libre": 2500,
+        "Supermercado": 3532
+      },
+      "ranges": {
+        "Feria libre": [
+          2400,
+          2600
+        ],
+        "Supermercado": [
+          2890,
+          3990
+        ]
+      }
+    }
+  ]
+}
