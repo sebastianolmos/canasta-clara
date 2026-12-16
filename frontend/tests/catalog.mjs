@@ -9,20 +9,19 @@ try {
   const list = page.locator('aside')
   const inList = text => list.getByText(text, { exact: true }).first().waitFor()
 
-  // Keep the API asleep until the visitor has already edited the sample.
-  const gate = Promise.withResolvers()
-  await page.route('**/api/coverage', async route => {
-    await gate.promise
-    await route.continue()
-  }, { times: 1 })
-  await page.goto('http://localhost:5173')
+  // Edit the sample during an outage, then recover through the visible retry button.
+  await page.route('**/api/coverage', route => route.abort())
+  await page.goto(process.env.E2E_URL || 'http://localhost:5173')
   await page.getByText(/Muestra local/).waitFor()
   await page.getByLabel('Buscar alimento').fill('papa')
   await page.locator('.product').click()
   await button('Agregar de Feria libre').click()
   await button('Sumar una presentación').click()
   await inList('$2.200')
-  gate.resolve()
+  await button('Reintentar').waitFor({ timeout: 30000 })
+  await inList('$2.200')
+  await page.unroute('**/api/coverage')
+  await button('Reintentar').click()
   await page.getByText(/Muestra local/).waitFor({ state: 'hidden' })
   await inList('$2.200')
   await list.locator('[name=price]').fill('1250')
