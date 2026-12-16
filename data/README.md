@@ -42,3 +42,12 @@ Con [Docker Compose](../README.md) la carga es automática. El modo `full` requi
 Para una base vacía independiente, usa `python scripts/load.py` para la muestra o `python scripts/load.py --full` para el histórico preparado. Ambos admiten `--container NOMBRE` para Docker. El histórico es opcional y su prueba se omite cuando está ausente.
 
 Fuera de Docker configura las variables estándar PGHOST, PGPORT, PGDATABASE, PGUSER y la autenticación de libpq con psql instalado. Ejecuta `python scripts/load.py` solo en el destino previsto. El proceso crea tablas nuevas en catalog y carga por COPY dentro de una transacción. Falla si ya existen tablas homónimas y no reemplaza datos. La actualización de una instalación existente requiere una migración separada. En servicios administrados usa SSL y mantén el esquema fuera de las APIs públicas.
+
+### Base administrada
+
+Usa una base dedicada vacía y un rol de carga con permisos para crear esquemas y roles. Comprueba el destino con `psql -X -c "\conninfo"`. En Supabase usa la [conexión directa o el pooler de sesión](https://supabase.com/docs/guides/database/connecting-to-postgres) en el puerto 5432. Configura `PGSSLMODE=verify-full` y `PGSSLROOTCERT` con la ruta al [certificado de la CA](https://supabase.com/docs/guides/platform/ssl-enforcement). Guarda la contraseña en el archivo de contraseñas de libpq fuera del repositorio.
+
+1. Ejecuta `python scripts/load.py --full --create-reader`. La transacción comprueba precios, semanas, mercados y presentaciones contra `summary.json`. Si ya existe el rol global `reader` o alguna tabla de destino, la operación falla sin reemplazarlos.
+2. Tras el COMMIT, abre `psql -X`, asigna una contraseña exclusiva con `\password reader` y ejecuta `ALTER ROLE reader LOGIN;`. El rol nace sin acceso de inicio de sesión y solo recibe USAGE del esquema y SELECT de las tres tablas. Sus consultas tienen un límite predeterminado de diez segundos.
+3. Conecta como lector y verifica `SELECT count(*) FROM catalog.prices;` y `SELECT has_table_privilege('catalog.prices', 'UPDATE');`. Para el corte de referencia se esperan 983191 y false.
+4. Configura únicamente en el servidor `DATABASE_URL` con el lector, el prefijo `postgresql+psycopg://`, credenciales codificadas para URL y los parámetros `sslmode=verify-full` y `sslrootcert` apuntando a la CA instalada en el servidor. El pooler de sesión usa el usuario `reader.<project-ref>`. Mantén el esquema fuera de los esquemas expuestos por la Data API.

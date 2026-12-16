@@ -45,6 +45,8 @@ Los tres servicios deben aparecer como saludables y ambas consultas deben devolv
 
 ## Configuración e histórico opcional
 
+Para una base administrada, sigue la [guía de carga y acceso de lectura](data/README.md#base-administrada). La API usa hasta cuatro conexiones por proceso y espera hasta tres segundos por una libre. Los volúmenes locales existentes conservan su configuración.
+
 [.env.example](.env.example) documenta las opciones. Compose usa valores locales de desarrollo y mantiene PostgreSQL dentro de su red. Usa el nombre de host `localhost` en el navegador para coincidir con el origen permitido.
 
 | Variable | Uso |
@@ -110,5 +112,5 @@ En [Swagger UI](http://localhost:8000/docs) abre `POST /api/optimizations`, puls
 
 ## Uso de IA
 
-Se utilizó Codex para revisar el diseño de los algoritmos, implementar el cálculo, la API y la interfaz de compra, escribir documentación y pruebas y ejecutar verificaciones locales.
+Se usó Codex como apoyo en la revisión del diseño, la implementación y la documentación. La validación incluyó pruebas automatizadas y comprobaciones locales con Docker.
 
