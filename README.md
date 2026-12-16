@@ -27,7 +27,7 @@ La lista y sus precios se guardan en el almacenamiento local del navegador para 
 | [Catálogo](http://localhost:8000/api/catalog) | Zona, período, fuente y 44 registros en `items` |
 | [Cobertura](http://localhost:8000/api/coverage) | Sectores, canales y semanas con observaciones |
 | [Búsqueda](http://localhost:8000/api/catalog?q=limon&page=1&size=2) | Dos de tres presentaciones de limón en la muestra |
-| [Swagger UI](http://localhost:8000/docs) | Consulta y ejecución de ambos endpoints |
+| [Swagger UI](http://localhost:8000/docs) | Consulta y ejecución de la API |
 | [OpenAPI](http://localhost:8000/openapi.json) | Esquema de la API |
 
 Usa Ctrl+C para detener los servicios en primer plano. Para trabajar en segundo plano y comprobar la persistencia, ejecuta
@@ -95,8 +95,14 @@ El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muest
 ## Decisiones y alcance
 
 - [Arquitectura, separación de servicios y privacidad](docs/architecture.md)
-- [Modelo de optimización propuesto y ejemplos](docs/algorithms.md)
+- [Modelo de optimización y ejemplos](docs/algorithms.md)
 - [Fuentes, atribución, preparación y controles](data/README.md)
 
-El catálogo es de solo lectura. Las cantidades actuales son múltiplos enteros de la presentación. La optimización y las sustituciones están pendientes.
+El catálogo es de solo lectura. La interfaz permite múltiplos enteros de la presentación. La optimización está disponible en la API y todavía no está conectada a la lista del navegador.
+
+En [Swagger UI](http://localhost:8000/docs) abre `POST /api/optimizations`, pulsa **Try it out** y luego **Execute**. El ejemplo prioriza el ambiente y permite sustituir la manzana. Con `budget_clp` de 4300 la propuesta cuesta $4.250 y ahorra $2.529. Prueba 4100 para ver el cambio de fruta o 4000 para comprobar el faltante de $50.
+
+## Uso de IA
+
+Se utilizó Codex para revisar el diseño de los algoritmos, implementar el cálculo y la API, escribir documentación y pruebas y ejecutar verificaciones locales. La validación incluye ejemplos con precios de la muestra, comparación con enumeración exhaustiva y pruebas de integración con PostgreSQL. Las estimaciones ambientales proceden de las fuentes documentadas en [Datos de referencia](data/README.md).
 

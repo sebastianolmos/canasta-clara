@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from .catalog import Catalog, Coverage, coverage, read_catalog
 from .off import Label, lookup
+from .optimizations import Basket, Result, optimize
 
 
 class Settings(BaseSettings):
@@ -31,7 +32,7 @@ app = FastAPI(title="Canasta Clara")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[str(settings.web_origin).rstrip("/")],
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
 )
 
 
@@ -77,3 +78,8 @@ def product(code: Annotated[str, Path(pattern=r"^([0-9]{8}|[0-9]{12,14})$")]) ->
     if label is None:
         raise HTTPException(404, "Código no encontrado en Open Food Facts.")
     return label
+
+
+@app.post("/api/optimizations", responses={503: {"description": "Catálogo no disponible"}})
+def optimization(basket: Basket) -> Result:
+    return optimize(engine, basket)

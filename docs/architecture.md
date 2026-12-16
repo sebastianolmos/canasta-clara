@@ -28,11 +28,19 @@ Vite incluye `data/sample.json` desde la raíz del repositorio. La muestra se id
 
 Cada línea guarda una instantánea del producto, presentación, procedencia y cantidad en `localStorage` bajo `canasta-clara.lista.v1`. Las referencias ODEPA conservan zona, canal, semana e importe original. El precio personal en CLP prevalece hasta borrarlo. El subtotal suma únicamente presentaciones con precio y señala las pendientes. Los cambios de filtro no recalculan la lista. Antes de optimizar habrá que revalidar las referencias y unidades.
 
+## Optimización
+
+`POST /api/optimizations` consulta una sola región, sector y semana. Revalida descripción exacta, unidad de venta, medida y canal contra el catálogo minorista. Solo compara cotizaciones con la misma fecha de cierre que la original de cada línea. El cliente debe comprobar la procedencia de sus instantáneas antes de agruparlas. Las líneas manuales y los precios personales permanecen en el dispositivo. Para combinarlos con referencias públicas, reservar su coste localmente antes de solicitar la optimización y bloquear el cálculo si falta un precio.
+
+Se aceptan de 1 a 40 líneas, hasta seis canales incluidos los originales, presupuesto de 0 a 100 millones de CLP y cantidades enteras de 1 a 100.000 en g, ml o unidades (`unit`). El servicio libera la conexión antes de ejecutar los [algoritmos](algorithms.md) en Python puro. Devuelve 422 si falta una referencia, la entrada es inválida o el cálculo supera el límite de trabajo. Una compra inviable devuelve 200 con `proposal` nula, `minimum_clp` y `shortfall_clp`.
+
+Las líneas mantienen el orden de entrada. Cada opción incluye cantidad comprada en la medida solicitada, coste en CLP e impacto decimal en kg CO₂e o nulo. `environment_unavailable` enumera desde 1 las líneas sin cobertura completa para puntuar. Cada subtotal ambiental incluye solo las líneas cubiertas. `avoided_kg_co2e` compara exclusivamente las líneas cubiertas en ambas canastas y es nulo si no hay coincidencias. Un valor negativo indica aumento.
+
 ## Despliegue previsto
 
 Para el sitio estático de Render mantener la raíz del repositorio como contexto, ejecutar `cd frontend && npm ci && npm run build` y publicar `frontend/dist`. Configurar `VITE_API_URL` durante la compilación. El servicio web independiente usará `backend/Dockerfile` desde la raíz, con `PORT`, `WEB_ORIGIN` y `DATABASE_URL` en ejecución. CORS admite un único origen. Las credenciales de Compose son solo para el entorno local.
 
-Para Supabase usar un esquema privado, conexión cifrada y credenciales de servidor. No exponer cadenas de conexión al frontend. Separar el modo de precios personales del catálogo compartido. Guardar lista, precios y preferencias solo en el navegador. Un cálculo remoto puede recibir esos importes de forma transitoria sin persistirlos ni registrarlos en logs.
+Para Supabase usar un esquema privado, conexión cifrada y credenciales de servidor. No exponer cadenas de conexión al frontend. Mantener los precios personales fuera del catálogo compartido y de las solicitudes de optimización.
 
 ## Cobertura y fallos
 
