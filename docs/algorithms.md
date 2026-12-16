@@ -8,7 +8,7 @@ En productos a granel, coste = cantidad × precio / cantidad cotizada. Para paqu
 
 ## Indicadores
 
-La única sustitución entre alimentos es bidireccional entre manzana Fuji royal y plátano sin variedad especificada, ambos de primera por kilo. Se activa por línea con `allow_fruit_swap`. Es una preferencia de compra de fruta, sin equivalencia nutricional implícita. El bloqueo `locked` prevalece y fija también el canal.
+Cada destino requiere permiso explícito en `allowed_targets` y debe cumplir las [reglas por variedad](#permisos-por-variedad). Por compatibilidad, `allow_fruit_swap` solo habilita el par Fuji royal y plátano. El bloqueo `locked` prevalece y fija también el canal.
 
 - Economía. Para alternativas con coste positivo y cantidades satisfechas, usar 100 × coste mínimo del grupo / coste de la alternativa.
 - Ambiente. Multiplicar masa comprada en kg por el factor global de la categoría. Para alternativas comparables con factor positivo, usar 100 × impacto mínimo del grupo / impacto de la alternativa. El canal por sí solo no cambia las emisiones del alimento.
