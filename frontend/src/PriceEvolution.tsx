@@ -1,16 +1,81 @@
 import { useEffect, useState } from 'react'
 import { dates, get, pesos, type Product } from './api'
 
+interface SeasonalWeek {
+  iso_week: number
+  reference_monday: string
+  median_clp: number
+  below_annual_percent: number
+  observations: number
+  years: number[]
+}
+
+interface Seasonality {
+  status: 'insufficient_data' | 'no_relevant_difference' | 'seasonal_pattern'
+  min_comparable_weeks: number
+  min_years_per_week: number
+  observations: number
+  comparable_weeks: number
+  years: number[]
+  annual_median_clp: number | null
+  reference_iso_week: number
+  reference_median_clp: number | null
+  cheapest_weeks: SeasonalWeek[]
+}
+
 interface PriceSeries {
   source: string
   weeks: {
     week_start: string
     observation: { week_end: string; mean_clp: number } | null
   }[]
+  seasonality?: Seasonality
 }
 
+const dayMonth = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const formatDate = (date: string) => dates.format(new Date(date))
+const formatDayMonth = (date: string) => dayMonth.format(new Date(date))
 const formatPeriod = (start: string, end: string) => dates.formatRange(new Date(start), new Date(end))
+
+function SeasonalGuidance({ seasonality }: { seasonality: Seasonality }) {
+  const {
+    status, min_comparable_weeks, min_years_per_week, observations, comparable_weeks,
+    years, annual_median_clp, reference_iso_week, reference_median_clp, cheapest_weeks,
+  } = seasonality
+  const yearsLabel = !years.length ? 'Sin años observados' :
+    years.length === 1 ? `Año ${years[0]}` : `Años ${years.join(', ')}`
+
+  return <div className="seasonality">
+    <strong>Orientación estacional</strong>
+    <small>{yearsLabel} · {observations} {observations === 1 ? 'observación' : 'observaciones'} ·
+      {' '}{comparable_weeks} {comparable_weeks === 1 ? 'semana comparable' : 'semanas comparables'}</small>
+    {status === 'insufficient_data' ? <>
+      <p>Cobertura histórica insuficiente para comparar períodos equivalentes entre años.</p>
+      <small>Se requieren al menos {min_comparable_weeks} semanas equivalentes con datos en {min_years_per_week} o
+        {' '}más años. Sin evidencia suficiente para postergar la compra ni sugerir otra fecha.</small>
+    </> : <>
+      <p>Mediana anual {pesos.format(annual_median_clp!)}
+        {reference_median_clp !== null &&
+          ` · Semana consultada (semana ${reference_iso_week}): mediana ${pesos.format(reference_median_clp)}`}</p>
+      {status === 'no_relevant_difference' ? <small>
+        Sin diferencias estacionales relevantes entre semanas equivalentes. El historial no muestra un patrón
+        {' '}repetido de ahorro para postergar la compra.
+      </small> : <>
+        <small>Semanas históricamente más económicas (patrón repetido):</small>
+        <ul>
+          {cheapest_weeks.map(week => <li key={week.iso_week}>
+            <strong>Semana {week.iso_week} (ref. {formatDayMonth(week.reference_monday)}) ·
+              {' '}Mediana {pesos.format(week.median_clp)}</strong>
+            <small>{week.below_annual_percent} % bajo la mediana anual · {week.observations}
+              {' '}{week.observations === 1 ? 'observación' : 'observaciones'} ({week.years.join(', ')})</small>
+          </li>)}
+        </ul>
+      </>}
+      <small>Orientación estacional con medianas nominales de ODEPA para esta presentación, zona y canal. Los ciclos
+        {' '}pasados no garantizan precios ni disponibilidad futura.</small>
+    </>}
+  </div>
+}
 
 function SeriesResult({ query, unit, channel }: { query: string; unit: string; channel: string }) {
   const [result, setResult] = useState<PriceSeries>()
@@ -36,6 +101,7 @@ function SeriesResult({ query, unit, channel }: { query: string; unit: string; c
   return <div className="series-result">
     <p>{result.source} · {channel} · Promedio semanal ({unit.replace('$/', 'CLP por ')})</p>
     <CoveredSeries series={result} caption={`${result.source} · ${channel} · ${unit.replace('$/', 'CLP por ')}`} />
+    {result.seasonality && <SeasonalGuidance seasonality={result.seasonality} />}
   </div>
 }
 

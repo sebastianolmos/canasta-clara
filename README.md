@@ -130,11 +130,11 @@ El panel suma el ahorro estimado frente a la línea base y la variación de huel
 
 Abre una presentación del catálogo y pulsa **Evolución semanal**. La consulta usa la zona de la ficha y revisa hasta 52 semanas, incluida la seleccionada en el catálogo. Puedes cambiar entre los canales disponibles en la ficha. Si hay una sola observación, verás su fecha y precio. Si hay varias, el gráfico muestra los promedios semanales de ODEPA por unidad de venta y permite acotar el período usando semanas con datos. **Ver tabla semanal** muestra fechas, importes y los huecos intermedios como **Sin observación**.
 
-Con la muestra y la API local, busca papa Asterix. Verás un único precio semanal del 7 al 11 de diciembre de 2026, de $1.100 por kilo en feria libre o $2.153 en supermercado. Para explorar períodos con más datos, carga el histórico opcional.
+Con la muestra y la API local, busca papa Asterix. Verás un único precio semanal del 7 al 11 de diciembre de 2026, de $1.100 por kilo en feria libre o $2.153 en supermercado, e indicación de cobertura insuficiente para comparar años. Con el histórico opcional cargado, **Orientación estacional** compara semanas equivalentes de años anteriores mediante medianas cuando existen al menos 12 semanas con observaciones en dos o más años, distingue patrones repetidos de series estables y señala las limitaciones históricas sin prometer precios futuros.
 
 ## Uso de IA
 
 Se usó Codex como apoyo en la revisión del diseño, la implementación, la documentación y el despliegue. La validación de la aplicación incluyó pruebas automatizadas y comprobaciones locales y en la demo pública. Para el historial y su panel, Codex implementó la interfaz y el almacenamiento local, documentó sus límites y verificó los recorridos en Chrome contra la muestra local.
 
-Para la evolución semanal, Codex implementó la consulta y la vista del catálogo, actualizó la documentación y ejecutó las verificaciones locales del incremento.
+Para la evolución semanal, Codex implementó la consulta y la vista del catálogo, actualizó la documentación y ejecutó las verificaciones locales del incremento. Para la planificación temporal y orientación estacional, Antigravity diseñó e implementó la comparación multianual por medianas y la vista en la ficha del catálogo, documentó el modelo y ejecutó las pruebas locales sobre la muestra y el histórico.
 

@@ -83,17 +83,30 @@ def test_all_regions_keep_quotes_separate_before_paging():
 def test_price_series_keeps_a_gap_between_observations():
     connection = Mock()
     start, end = date(2026, 11, 23), date(2026, 12, 7)
-    connection.execute.return_value.mappings.return_value = [
+    prior_years = [
+        dict(week_start=date.fromisocalendar(year, week, 1),
+             week_end=date.fromisocalendar(year, week, 5),
+             mean_clp=700 if week <= 3 else 1100)
+        for year in (2024, 2025) for week in range(1, 13)
+    ]
+    connection.execute.return_value.mappings.return_value = prior_years + [
         dict(week_start=end, week_end=date(2026, 12, 11), mean_clp=1300),
         dict(week_start=start, week_end=date(2026, 11, 27), mean_clp=1100),
     ]
     result = read_price_series(connection, 13, "Centro", "Feria libre", "Tubérculos",
                                "Papa|Asterix|Primera", "$/kilo", start, end)
-    assert result.model_dump(mode="json") == {"source": "ODEPA", "weeks": [
+    payload = result.model_dump(mode="json")
+    assert payload["source"] == "ODEPA"
+    assert payload["weeks"] == [
         {"week_start": "2026-11-23", "observation": {"week_end": "2026-11-27", "mean_clp": 1100}},
         {"week_start": "2026-11-30", "observation": None},
         {"week_start": "2026-12-07", "observation": {"week_end": "2026-12-11", "mean_clp": 1300}},
-    ]}
+    ]
+    seasonality = payload["seasonality"]
+    assert seasonality["status"] == "seasonal_pattern"
+    assert seasonality["comparable_weeks"] == 12
+    assert seasonality["years"] == [2024, 2025, 2026]
+    assert [w["iso_week"] for w in seasonality["cheapest_weeks"]] == [1, 2, 3]
 
 
 def test_price_series_sample(client):
@@ -104,9 +117,23 @@ def test_price_series_sample(client):
     for channel, mean in [("Feria libre", 1100), ("Supermercado", 2153)]:
         response = client.get(path, params={**params, "channel": channel})
         assert response.status_code == 200
-        assert response.json() == {"source": "ODEPA", "weeks": [{
+        body = response.json()
+        assert body["source"] == "ODEPA"
+        assert body["weeks"] == [{
             "week_start": "2026-12-07", "observation": {"week_end": "2026-12-11", "mean_clp": mean},
-        }]}
+        }]
+        assert body["seasonality"] == {
+            "status": "insufficient_data",
+            "min_comparable_weeks": 12,
+            "min_years_per_week": 2,
+            "observations": 1,
+            "comparable_weeks": 0,
+            "years": [2026],
+            "annual_median_clp": None,
+            "reference_iso_week": 50,
+            "reference_median_clp": None,
+            "cheapest_weeks": [],
+        }
 
     for change in [dict(region_id=4), dict(sector="Norte"), dict(channel="Mercado Mayorista"),
                    dict(unit="$/unidad"), dict(category="Otra"), dict(description="Papa")]:

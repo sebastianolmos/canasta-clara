@@ -131,28 +131,57 @@ try {
     await page.getByText(/ODEPA · Feria libre · Promedio semanal/).waitFor()
     const singleWeek = page.getByRole('status').filter({ hasText: 'Solo hay una semana disponible' })
     await singleWeek.getByText('$1.100', { exact: true }).waitFor()
+    await page.getByText('Año 2026 · 1 observación · 0 semanas comparables').waitFor()
+    await page.getByText(/Sin evidencia suficiente para postergar la compra/).waitFor()
     const from = page.getByLabel('Desde la semana del')
     const to = page.getByLabel('Hasta la semana del')
     assert.equal(await from.count(), 0)
     assert.equal(await to.count(), 0)
     assert.equal(await page.locator('.series-chart').count(), 0)
     const seriesChannel = page.getByLabel('Canal de la serie')
+    await page.route('**/api/price-series?*', route => route.fulfill({ json: {
+      source: 'ODEPA',
+      weeks: [{ week_start: '2026-12-07', observation: { week_end: '2026-12-11', mean_clp: 2153 } }],
+      seasonality: {
+        status: 'no_relevant_difference', min_comparable_weeks: 12, min_years_per_week: 2,
+        observations: 154, comparable_weeks: 52, years: [2024, 2025, 2026],
+        annual_median_clp: 1967, reference_iso_week: 50, reference_median_clp: 1861, cheapest_weeks: [],
+      },
+    } }), { times: 1 })
     await seriesChannel.selectOption('Supermercado')
     await singleWeek.getByText('$2.153', { exact: true }).waitFor()
+    await page.getByText('Mediana anual $1.967 · Semana consultada (semana 50): mediana $1.861').waitFor()
+    await page.getByText(/Sin diferencias estacionales relevantes/).waitFor()
 
-    // Model a historical channel with observations at both ends of an internal gap.
+    // Model a historical channel with observations at both ends of an internal gap and a seasonal pattern.
     await page.route('**/api/price-series?*', async route => {
       const params = new URL(route.request().url()).searchParams
       assert.deepEqual([params.get('start'), params.get('end'), params.get('channel')],
         ['2025-12-15', '2026-12-07', 'Feria libre'])
-      await route.fulfill({ json: { source: 'ODEPA', weeks: [
-        { week_start: '2026-11-16', observation: null },
-        { week_start: '2026-11-23', observation: { week_end: '2026-11-27', mean_clp: 1300 } },
-        { week_start: '2026-11-30', observation: null },
-        { week_start: '2026-12-07', observation: { week_end: '2026-12-11', mean_clp: 1100 } },
-      ] } })
+      await route.fulfill({ json: {
+        source: 'ODEPA',
+        weeks: [
+          { week_start: '2026-11-16', observation: null },
+          { week_start: '2026-11-23', observation: { week_end: '2026-11-27', mean_clp: 1300 } },
+          { week_start: '2026-11-30', observation: null },
+          { week_start: '2026-12-07', observation: { week_end: '2026-12-11', mean_clp: 1100 } },
+        ],
+        seasonality: {
+          status: 'seasonal_pattern', min_comparable_weeks: 12, min_years_per_week: 2,
+          observations: 149, comparable_weeks: 51, years: [2024, 2025, 2026],
+          annual_median_clp: 820, reference_iso_week: 50, reference_median_clp: 900,
+          cheapest_weeks: [{
+            iso_week: 32, reference_monday: '2026-08-03', median_clp: 533,
+            below_annual_percent: 35, observations: 3, years: [2024, 2025, 2026],
+          }],
+        },
+      } })
     }, { times: 1 })
     await seriesChannel.selectOption('Feria libre')
+    await page.getByText('Años 2024, 2025, 2026 · 149 observaciones · 51 semanas comparables').waitFor()
+    await page.getByText(/Semana 32 .* Mediana \$533/).waitFor()
+    await page.getByText('35 % bajo la mediana anual · 3 observaciones (2024, 2025, 2026)').waitFor()
+    await page.getByText(/Los ciclos pasados no garantizan precios ni disponibilidad futura/).waitFor()
     await page.getByText('Ver tabla semanal').press('Enter')
     const table = page.getByRole('table')
     assert.deepEqual(await table.getByRole('cell').allTextContents(), ['$1.300', 'Sin observación', '$1.100'])

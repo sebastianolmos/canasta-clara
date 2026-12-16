@@ -1,8 +1,10 @@
 import unicodedata
 from datetime import date, timedelta
 
-from pydantic import BaseModel, PositiveInt
+from pydantic import BaseModel, ConfigDict, PositiveInt
 from sqlalchemy import Connection, text
+
+from .seasonality import MAX_HISTORY_WEEKS, SeasonalityStatus, analyze_seasonality
 
 
 class Coverage(BaseModel):
@@ -57,9 +59,36 @@ class PriceWeek(BaseModel):
     observation: WeeklyQuote | None
 
 
+class SeasonalWeek(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    iso_week: PositiveInt
+    reference_monday: date
+    median_clp: PositiveInt
+    below_annual_percent: PositiveInt
+    observations: PositiveInt
+    years: list[int]
+
+
+class Seasonality(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    status: SeasonalityStatus
+    min_comparable_weeks: PositiveInt
+    min_years_per_week: PositiveInt
+    observations: int
+    comparable_weeks: int
+    years: list[int]
+    annual_median_clp: PositiveInt | None
+    reference_iso_week: PositiveInt
+    reference_median_clp: PositiveInt | None
+    cheapest_weeks: list[SeasonalWeek]
+
+
 class PriceSeries(BaseModel):
     source: str = "ODEPA"
     weeks: list[PriceWeek]
+    seasonality: Seasonality
 
 
 # Exclude wholesale and bulk formats from both the controls and the results.
@@ -102,15 +131,23 @@ WEEKLY_PRICES = text("""
 def read_price_series(connection: Connection, region_id: int, sector: str, channel: str,
                       category: str, description: str, unit: str, start: date,
                       end: date) -> PriceSeries:
-    rows = connection.execute(WEEKLY_PRICES, {
+    history_start = min(start, end - timedelta(weeks=MAX_HISTORY_WEEKS - 1))
+    rows = list(connection.execute(WEEKLY_PRICES, {
         "region_id": region_id, "sector": sector, "channel": channel, "category": category,
-        "description": description, "unit": unit, "start": start, "end": end,
-    }).mappings()
-    observed = {row["week_start"]: WeeklyQuote.model_validate(row) for row in rows}
+        "description": description, "unit": unit, "start": history_start, "end": end,
+    }).mappings())
+    observed = {
+        row["week_start"]: WeeklyQuote.model_validate(row)
+        for row in rows if row["week_start"] >= start
+    }
     weeks = [start + timedelta(days=offset) for offset in range(0, (end - start).days + 1, 7)]
-    return PriceSeries(weeks=[
-        PriceWeek(week_start=week, observation=observed.get(week)) for week in weeks
-    ])
+    seasonality = analyze_seasonality(
+        [(row["week_start"], row["mean_clp"]) for row in rows], end,
+    )
+    return PriceSeries(
+        weeks=[PriceWeek(week_start=week, observation=observed.get(week)) for week in weeks],
+        seasonality=Seasonality.model_validate(seasonality),
+    )
 
 
 def normalize(value: str) -> str:
