@@ -126,7 +126,15 @@ Usa **Guardar simulación** para conservar una propuesta sin cambiar la lista. *
 
 El panel suma el ahorro estimado frente a la línea base y la variación de huella en las líneas comparables de las compras confirmadas. Puedes filtrar por fecha, ver las referencias guardadas y borrar registros. Los datos quedan en este navegador y se pierden al borrar el almacenamiento del sitio.
 
+### Explorar la evolución de precios
+
+Abre una presentación del catálogo y pulsa **Evolución semanal**. La consulta usa la zona de la ficha y revisa hasta 52 semanas, incluida la seleccionada en el catálogo. Puedes cambiar entre los canales disponibles en la ficha. Si hay una sola observación, verás su fecha y precio. Si hay varias, el gráfico muestra los promedios semanales de ODEPA por unidad de venta y permite acotar el período usando semanas con datos. **Ver tabla semanal** muestra fechas, importes y los huecos intermedios como **Sin observación**.
+
+Con la muestra y la API local, busca papa Asterix. Verás un único precio semanal del 7 al 11 de diciembre de 2026, de $1.100 por kilo en feria libre o $2.153 en supermercado. Para explorar períodos con más datos, carga el histórico opcional.
+
 ## Uso de IA
 
 Se usó Codex como apoyo en la revisión del diseño, la implementación, la documentación y el despliegue. La validación de la aplicación incluyó pruebas automatizadas y comprobaciones locales y en la demo pública. Para el historial y su panel, Codex implementó la interfaz y el almacenamiento local, documentó sus límites y verificó los recorridos en Chrome contra la muestra local.
+
+Para la evolución semanal, Codex implementó la consulta y la vista del catálogo, actualizó la documentación y ejecutó las verificaciones locales del incremento.
 

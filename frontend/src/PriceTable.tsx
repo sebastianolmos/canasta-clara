@@ -4,13 +4,16 @@ import { dates, get, initial, pageSize, pesos, RateLimitError, regions, sameZone
   type Catalog, type Coverage, type Product, type Zone } from './api'
 import type { Add } from './List'
 import { catalogEntry } from './basket'
+import { PriceEvolution } from './PriceEvolution'
 
 const unique = (values: string[]) => [...new Set(values)]
 
 interface CatalogActions { add: Add; context?: Zone; back: (zone: Zone) => void }
 const place = ({ region_id, sector }: Pick<Zone, 'region_id' | 'sector'>) => `${regions[region_id]} · ${sector}`
 
-function Details({ product, week, add, context, back }: CatalogActions & { product: Product; week: string }) {
+function Details({ product, week, online, add, context, back }: CatalogActions & {
+  product: Product; week: string; online: boolean
+}) {
   const conflict = context && !sameZone({ ...product, week }, context)
   return <div className="details">
     <strong>{product.category} · {product.amount} {product.measure === 'unit' ? 'unidades' : product.measure}</strong>
@@ -30,6 +33,7 @@ function Details({ product, week, add, context, back }: CatalogActions & { produ
       <button aria-label={`Agregar de ${quote.channel}`} disabled={conflict}
         onClick={() => add(catalogEntry(week, product, quote))}>Agregar</button>
     </div>)}
+    <PriceEvolution product={product} week={week} online={online} />
   </div>
 }
 
@@ -96,7 +100,7 @@ function Results({ filters, online, change, ...actions }: CatalogActions & {
               </span>
               {item.quotes.map(quote => <span key={quote.channel}>{pesos.format(quote.mean_clp)}</span>)}
             </button>
-            {open === id && <Details product={item} week={week} {...actions} />}
+            {open === id && <Details product={item} week={week} online={online} {...actions} />}
           </div>
         })}
       </div>}

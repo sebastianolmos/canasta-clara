@@ -20,6 +20,12 @@ El índice principal comienza con mercado y semana para recuperar candidatos ant
 
 SQLAlchemy limita primero por semana y canal, y también por mercado si se consulta una zona concreta. La búsqueda por palabras sin tildes y la paginación se resuelven en Python sobre ese corte. La API devuelve 50 elementos por defecto y hasta 100 por página. La interfaz solicita 10. FastAPI valida las respuestas con Pydantic y publica el contrato en `/openapi.json`.
 
+`GET /api/price-series` consulta los promedios semanales de una presentación exacta por `category`, `description` y `unit`, la clave de negocio de la tabla de productos. Requiere una región concreta (`region_id`), `sector`, `channel` y dos lunes inclusivos (`start` y `end`), con un máximo de 52 semanas. Aplica las mismas exclusiones mayoristas y de formato que el catálogo. La consulta reutiliza los índices y el rol de lectura existentes.
+
+La respuesta incluye `source` y un elemento por lunes en orden cronológico. Cada elemento contiene `week_start` y `observation`, con `week_end` y `mean_clp` cuando hay datos, o `null` cuando faltan. Una combinación válida sin filas devuelve todas las semanas vacías. Un rango invertido, demasiado largo o con fechas que no son lunes devuelve 422.
+
+La ficha consulta 52 semanas hasta la seleccionada en el catálogo y usa la región y el sector de la fila, incluso desde **Todas las regiones**. Busca un canal por solicitud. Con una observación muestra importe y fechas. Con varias, el gráfico y la tabla usan como extremos la primera y la última semana con datos y conservan los huecos intermedios. El usuario puede acotar el período entre semanas observadas sin enviar otra solicitud. La evolución requiere una conexión a la API y no escribe en el almacenamiento del navegador.
+
 `GET /api/health` comprueba la lectura de al menos un precio. Los fallos de acceso a PostgreSQL producen HTTP 503 sin exponer la cadena de conexión. El navegador limita la espera a doce segundos por solicitud y reintenta la conexión inicial.
 
 Compose arranca PostgreSQL 17 con un volumen persistente y monta los datos en modo de solo lectura. El inicializador ejecuta el importador transaccional solo al crear el clúster. Después concede al rol local de la API acceso de lectura al esquema. La comprobación por TCP espera a que termine la carga. La API arranca cuando la base está lista. Nginx puede iniciar de forma independiente.
@@ -81,7 +87,7 @@ Las cuotas son independientes por dirección IP y operación. Cada solicitud adm
 
 | Variable | Solicitudes por minuto | Operación y criterio |
 |---|---:|---|
-| `CATALOG_REQUESTS_PER_MINUTE` | 90 | `GET /api/catalog` y `GET /api/coverage` comparten cuota. La cobertura inicial, los filtros, la búsqueda al escribir y las páginas pueden generar varias lecturas seguidas. |
+| `CATALOG_REQUESTS_PER_MINUTE` | 90 | `GET /api/catalog`, `GET /api/coverage` y `GET /api/price-series` comparten cuota. La cobertura inicial, los filtros, la búsqueda al escribir y las páginas pueden generar varias lecturas seguidas. |
 | `OPTIMIZATION_REQUESTS_PER_MINUTE` | 30 | `POST /api/optimizations`. Da margen para comparar repetidamente presupuestos y perfiles y limita la frecuencia del cálculo. |
 | `BARCODE_REQUESTS_PER_MINUTE` | 10 | `GET /api/products/{code}`. Cada consulta requiere enviar el formulario. Se aplica también a fichas en caché. |
 

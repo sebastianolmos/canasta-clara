@@ -122,6 +122,51 @@ try {
     assert.equal(await credit.getAttribute('href'), 'https://solmos.dev')
     await page.locator('.product').filter({ hasText: /Asterix/ }).first().click()
     await button('Agregar de Supermercado').click()
+    const beforeSeries = await savedList()
+    const evolution = button('Evolución semanal')
+    await page.route('**/api/price-series?*', quota('Demasiadas solicitudes para consultar el catálogo.'), { times: 1 })
+    await evolution.press('Enter')
+    await page.getByRole('alert').filter({ hasText: waitMessage }).waitFor()
+    await button('Reintentar evolución').click()
+    await page.getByText(/ODEPA · Feria libre · Promedio semanal/).waitFor()
+    const singleWeek = page.getByRole('status').filter({ hasText: 'Solo hay una semana disponible' })
+    await singleWeek.getByText('$1.100', { exact: true }).waitFor()
+    const from = page.getByLabel('Desde la semana del')
+    const to = page.getByLabel('Hasta la semana del')
+    assert.equal(await from.count(), 0)
+    assert.equal(await to.count(), 0)
+    assert.equal(await page.locator('.series-chart').count(), 0)
+    const seriesChannel = page.getByLabel('Canal de la serie')
+    await seriesChannel.selectOption('Supermercado')
+    await singleWeek.getByText('$2.153', { exact: true }).waitFor()
+
+    // Model a historical channel with observations at both ends of an internal gap.
+    await page.route('**/api/price-series?*', async route => {
+      const params = new URL(route.request().url()).searchParams
+      assert.deepEqual([params.get('start'), params.get('end'), params.get('channel')],
+        ['2025-12-15', '2026-12-07', 'Feria libre'])
+      await route.fulfill({ json: { source: 'ODEPA', weeks: [
+        { week_start: '2026-11-16', observation: null },
+        { week_start: '2026-11-23', observation: { week_end: '2026-11-27', mean_clp: 1300 } },
+        { week_start: '2026-11-30', observation: null },
+        { week_start: '2026-12-07', observation: { week_end: '2026-12-11', mean_clp: 1100 } },
+      ] } })
+    }, { times: 1 })
+    await seriesChannel.selectOption('Feria libre')
+    await page.getByText('Ver tabla semanal').press('Enter')
+    const table = page.getByRole('table')
+    assert.deepEqual(await table.getByRole('cell').allTextContents(), ['$1.300', 'Sin observación', '$1.100'])
+    assert.deepEqual(await from.getByRole('option').evaluateAll(options => options.map(option => option.value)),
+      ['2026-11-23', '2026-12-07'])
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    await to.selectOption('2026-11-23')
+    await page.getByText('El período seleccionado contiene una semana.').waitFor()
+    assert.equal(await page.locator('.series-chart').count(), 0)
+    await to.selectOption('2026-12-07')
+    await page.getByText('Ver tabla semanal').press('Enter')
+    assert.deepEqual(await table.getByRole('cell').allTextContents(), ['$1.300', 'Sin observación', '$1.100'])
+    assert.equal(await savedList(), beforeSeries)
+    await evolution.press('Enter')
     const budget = list.getByLabel('Presupuesto')
     const calculate = button('Comparar canastas')
     await budget.fill('1100')

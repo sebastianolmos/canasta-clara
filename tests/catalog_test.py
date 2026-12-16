@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend import off
-from backend.catalog import read_catalog
+from backend.catalog import read_catalog, read_price_series
 CODE = "7800159081409"
 
 
@@ -78,6 +78,49 @@ def test_all_regions_keep_quotes_separate_before_paging():
         assert (item.region_id, item.sector, item.feria_clp, item.supermercado_clp) == expected
     assert read_catalog(connection, 0, "Centro", week, "", "asterix papa", 3, 1).items == []
     assert read_catalog(connection, 0, "Centro", week, "", "limón", 1, 1).total == 0
+
+
+def test_price_series_keeps_a_gap_between_observations():
+    connection = Mock()
+    start, end = date(2026, 11, 23), date(2026, 12, 7)
+    connection.execute.return_value.mappings.return_value = [
+        dict(week_start=end, week_end=date(2026, 12, 11), mean_clp=1300),
+        dict(week_start=start, week_end=date(2026, 11, 27), mean_clp=1100),
+    ]
+    result = read_price_series(connection, 13, "Centro", "Feria libre", "Tubérculos",
+                               "Papa|Asterix|Primera", "$/kilo", start, end)
+    assert result.model_dump(mode="json") == {"source": "ODEPA", "weeks": [
+        {"week_start": "2026-11-23", "observation": {"week_end": "2026-11-27", "mean_clp": 1100}},
+        {"week_start": "2026-11-30", "observation": None},
+        {"week_start": "2026-12-07", "observation": {"week_end": "2026-12-11", "mean_clp": 1300}},
+    ]}
+
+
+def test_price_series_sample(client):
+    potato, = client.get("/api/catalog?q=asterix+papa").json()["items"]
+    params = {key: potato[key] for key in ("region_id", "sector", "category", "description", "unit")}
+    params.update(channel="Feria libre", start="2026-12-07", end="2026-12-07")
+    path = "/api/price-series"
+    for channel, mean in [("Feria libre", 1100), ("Supermercado", 2153)]:
+        response = client.get(path, params={**params, "channel": channel})
+        assert response.status_code == 200
+        assert response.json() == {"source": "ODEPA", "weeks": [{
+            "week_start": "2026-12-07", "observation": {"week_end": "2026-12-11", "mean_clp": mean},
+        }]}
+
+    for change in [dict(region_id=4), dict(sector="Norte"), dict(channel="Mercado Mayorista"),
+                   dict(unit="$/unidad"), dict(category="Otra"), dict(description="Papa")]:
+        response = client.get(path, params={**params, **change})
+        assert response.status_code == 200
+        assert response.json()["weeks"] == [{"week_start": "2026-12-07", "observation": None}]
+
+    response = client.get(path, params={**params, "start": "2025-12-15"})
+    assert response.status_code == 200
+    weeks = response.json()["weeks"]
+    assert len(weeks) == 52 and sum(week["observation"] is not None for week in weeks) == 1
+    for change in [dict(region_id=0), dict(start="2025-12-08"), dict(start="2026-12-08"),
+                   dict(end="2026-11-30"), dict(channel="")]:
+        assert client.get(path, params={**params, **change}).status_code == 422
 
 
 @pytest.fixture(autouse=True)

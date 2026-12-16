@@ -70,7 +70,7 @@ def test_operation_quotas(monkeypatch):
     assert client.get(coverage).status_code == 200
     assert client.get(catalog).status_code == 200
     now = 1.25
-    limited = client.get(coverage, headers={"CF-Connecting-IP": "192.0.2.11"})
+    limited = client.get("/api/price-series", headers={"CF-Connecting-IP": "192.0.2.11"})
     assert limited.status_code == 429
     assert limited.headers["Retry-After"] == "59"
     assert limited.headers["Access-Control-Allow-Origin"] == origin

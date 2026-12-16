@@ -10,7 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .catalog import Catalog, Coverage, coverage, read_catalog
+from .catalog import Catalog, Coverage, PriceSeries, coverage, read_catalog, read_price_series
 from .off import Label, lookup
 from .optimizations import Basket, Result, optimize
 from .quotas import Quota, enforce
@@ -87,6 +87,26 @@ def catalog(
 ) -> Catalog:
     with engine.connect() as connection:
         return read_catalog(connection, region_id, sector, week, channel, q, page, size)
+
+
+@app.get("/api/price-series", dependencies=[limit_catalog], responses={
+    429: quota_response, 503: {"description": "Catálogo no disponible"},
+})
+def price_series(
+    region_id: Annotated[int, Query(ge=1, le=16)],
+    sector: Annotated[str, Query(min_length=1, max_length=100)],
+    channel: Annotated[str, Query(min_length=1, max_length=50)],
+    category: Annotated[str, Query(min_length=1, max_length=100)],
+    description: Annotated[str, Query(min_length=1, max_length=250)],
+    unit: Annotated[str, Query(min_length=1, max_length=50)],
+    start: Annotated[date, Query(description="Primer lunes incluido")],
+    end: Annotated[date, Query(description="Último lunes incluido, hasta 52 semanas")],
+) -> PriceSeries:
+    if start.weekday() != 0 or end.weekday() != 0 or not 0 <= (end - start).days <= 51 * 7:
+        raise HTTPException(422, "Elige dos lunes en orden, con un máximo de 52 semanas.")
+    with engine.connect() as connection:
+        return read_price_series(connection, region_id, sector, channel, category,
+                                 description, unit, start, end)
 
 
 @app.get("/api/coverage", dependencies=[limit_catalog], responses={429: quota_response})

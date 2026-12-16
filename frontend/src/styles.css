@@ -112,6 +112,40 @@ nav [aria-pressed=false]:hover:not(:disabled), .light:hover:not(:disabled) { bac
 .product[aria-expanded=true], .product:hover:not(:disabled), .details { background: #f1f8ed; }
 .details { padding: 4px 18px 18px; font-size: 15px; }
 .quote { padding-top: 14px; margin-top: 14px; border-top: 1px solid #dbe2d8; }
+.price-evolution { margin-top: 14px; border-top: 1px solid #dbe2d8; padding-top: 10px; }
+.series-channel { max-width: 220px; }
+.series-filters {
+  display: grid;
+  max-width: 460px;
+  gap: 0 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
+.series-result { margin-top: 10px; }
+.series-chart {
+  display: flex;
+  gap: 2px;
+  height: 112px;
+  padding-top: 2px;
+  border-block: 1px solid #7c9185;
+}
+.series-chart > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  background: #e3ece1;
+}
+.series-chart span { width: min(100%, 36px); background: #208254; }
+.series-dates { align-items: start; }
+.series-dates small:last-child:not(:first-child) { text-align: right; }
+.series-table { margin-top: 8px; }
+.series-table summary { cursor: pointer; padding-block: 12px; font-weight: 650; }
+.series-table table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+.series-table caption { text-align: left; padding-bottom: 6px; }
+.series-table th, .series-table td { padding: 6px 4px; border-top: 1px solid #dbe2d8; }
+.series-table td { text-align: right; }
+.series-table thead th:last-child { text-align: right; }
 .pagination, .panel, .panel button, .panel a { margin-top: 16px; }
 aside, .panel { padding: 22px; }
 aside { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; }

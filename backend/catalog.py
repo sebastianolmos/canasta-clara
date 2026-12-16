@@ -1,5 +1,5 @@
 import unicodedata
-from datetime import date
+from datetime import date, timedelta
 
 from pydantic import BaseModel, PositiveInt
 from sqlalchemy import Connection, text
@@ -47,6 +47,21 @@ class Catalog(BaseModel):
     items: list[Product]
 
 
+class WeeklyQuote(BaseModel):
+    week_end: date
+    mean_clp: PositiveInt
+
+
+class PriceWeek(BaseModel):
+    week_start: date
+    observation: WeeklyQuote | None
+
+
+class PriceSeries(BaseModel):
+    source: str = "ODEPA"
+    weeks: list[PriceWeek]
+
+
 # Exclude wholesale and bulk formats from both the controls and the results.
 FROM_PRICES = """
     FROM catalog.prices r
@@ -75,6 +90,27 @@ QUOTES = """
 ORDER = "ORDER BY m.region_id, m.sector, p.category, p.description, p.id, m.channel"
 QUERY = text(QUOTES + "AND m.region_id = :region_id AND m.sector = :sector\n" + ORDER)
 ALL_QUOTES = text(QUOTES + ORDER)
+WEEKLY_PRICES = text("""
+    SELECT r.week_start, r.week_end, r.mean_clp
+""" + FROM_PRICES + """
+    AND m.region_id = :region_id AND m.sector = :sector AND m.channel = :channel
+    AND p.category = :category AND p.description = :description AND p.unit = :unit
+    AND r.week_start BETWEEN :start AND :end
+""")
+
+
+def read_price_series(connection: Connection, region_id: int, sector: str, channel: str,
+                      category: str, description: str, unit: str, start: date,
+                      end: date) -> PriceSeries:
+    rows = connection.execute(WEEKLY_PRICES, {
+        "region_id": region_id, "sector": sector, "channel": channel, "category": category,
+        "description": description, "unit": unit, "start": start, "end": end,
+    }).mappings()
+    observed = {row["week_start"]: WeeklyQuote.model_validate(row) for row in rows}
+    weeks = [start + timedelta(days=offset) for offset in range(0, (end - start).days + 1, 7)]
+    return PriceSeries(weeks=[
+        PriceWeek(week_start=week, observation=observed.get(week)) for week in weeks
+    ])
 
 
 def normalize(value: str) -> str:
