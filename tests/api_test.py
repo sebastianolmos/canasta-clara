@@ -21,7 +21,12 @@ def test_database(api):
     with api.engine.connect() as db:
         assert db.scalar(text("SELECT count(*) FROM catalog.products")) == 44
         assert db.scalar(text("SELECT count(*) FROM catalog.prices")) == 88
-        assert not db.scalar(text("SELECT has_table_privilege('catalog.prices', 'INSERT')"))
+        assert not db.scalar(text("SELECT has_schema_privilege('catalog', 'CREATE')"))
+        for table in ("catalog.products", "catalog.markets", "catalog.prices"):
+            assert db.scalar(text("SELECT has_table_privilege(:name, 'SELECT')"), {"name": table})
+            assert not db.scalar(text("""
+                SELECT has_table_privilege(:name, 'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+            """), {"name": table})
 
 
 def test_catalog(api):

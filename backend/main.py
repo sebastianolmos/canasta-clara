@@ -25,6 +25,8 @@ settings = Settings()
 engine = create_engine(
     str(settings.database_url),
     pool_pre_ping=True,
+    pool_size=4,
+    max_overflow=0,
     pool_timeout=3,
     connect_args={"connect_timeout": 3},
 )

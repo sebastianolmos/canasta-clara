@@ -25,8 +25,8 @@ CREATE TABLE catalog.products (
 CREATE TABLE catalog.prices (
     week_start date NOT NULL,
     week_end date NOT NULL CHECK (week_end >= week_start),
-    market_id smallint NOT NULL REFERENCES catalog.markets,
-    product_id smallint NOT NULL REFERENCES catalog.products,
+    market_id smallint NOT NULL,
+    product_id smallint NOT NULL,
     low integer NOT NULL CHECK (low > 0),
     high integer NOT NULL,
     mean_clp integer NOT NULL CHECK (mean_clp BETWEEN low AND high),
