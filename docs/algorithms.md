@@ -16,6 +16,8 @@ La única sustitución entre alimentos es bidireccional entre manzana Fuji royal
 
 La utilidad combina los tres indicadores con pesos no negativos elegidos por el usuario. Comparar sobre dimensiones conocidas por todas las alternativas del mismo grupo y renormalizar sus pesos. Si no queda peso positivo, conservar la alternativa original o pedir otra preferencia. Informar siempre la cobertura. Mantener los productos sin precio fuera del cálculo presupuestario hasta solicitar su precio o una exclusión explícita.
 
+Menor precio, Menor huella y Preferir feria libre asignan el 100 % a su indicador respectivo. Equilibrado combina 50 % economía, 30 % ambiente y 20 % afinidad por feria. Cuando una línea tiene alguna alternativa sin factor ambiental, Equilibrado aplica los pesos relativos 50/70 y 20/70 a economía y afinidad por feria.
+
 ## Mochila de elección múltiple
 
 Los pesos enteros de 0 a 100 son relativos. Por defecto solo cuenta economía. La utilidad ponderada de cada línea se guarda en `score` de 0 a 1.000.000, redondeada al entero más cercano con empate al par. Si solo se pondera ambiente y falta algún factor, se fija la opción original de esa línea. El mínimo informado respeta esa restricción.
@@ -31,3 +33,5 @@ Para un mismo coste se conserva el mejor estado. Al recorrer costes ascendentes 
 Ahorro = total original − total propuesto. Dividir por el original para obtener el porcentaje si es positivo. Una diferencia negativa indica coste adicional. Comparar emisiones sobre el mismo conjunto cubierto, indicar la cobertura y excluir desplazamientos.
 
 RM Centro, semana del 7 de diciembre de 2026. Una compra de 1 kg de papa Asterix primera, tomate larga vida primera y manzana Fuji Royal primera por alimento suma $6.779 en supermercado y $4.250 en feria. Ahorro estimado de $2.529, sin cambio de huella alimentaria. Si se admite plátano primera en lugar de manzana, el mínimo baja a $4.050 y la huella de esa canasta pasa de 2,98 a 3,41 kg CO₂e. Con $4.000 faltan $50.
+
+Con la sustitución autorizada y $4.300 disponibles, Menor precio elige el plátano de feria ($1.450 por kg) y Equilibrado elige la manzana de feria ($1.650 por kg). En una escala de 0 a 100, la manzana obtiene 50 × 1.450 / 1.650 + 30 + 20 ≈ 93,94. El plátano obtiene 50 + 30 × 0,43 / 0,86 + 20 = 85. Los totales son $4.050 y $4.250 respectivamente.

@@ -113,7 +113,27 @@ try {
     await inList('Propuesta · $4.250')
     await button('Conservar original').click()
     await list.getByLabel(/Permitir cambio/).check()
-    await list.getByLabel('Prioridad').selectOption({ label: 'Menor huella' })
+    const priority = list.getByLabel('Prioridad')
+    for (const [label, weights, total] of [
+      ['Menor precio', [100, 0, 0], '$4.050'],
+      ['Preferir feria libre', [0, 0, 100], '$4.050'],
+      ['Equilibrado', [50, 30, 20], '$4.250'],
+    ]) {
+      await priority.selectOption({ label })
+      if (label === 'Equilibrado') {
+        await list.getByText(/50 % economía · 30 % ambiente · 20 % afinidad por feria/).waitFor()
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+      }
+      const request = page.waitForRequest(r =>
+        r.method() === 'POST' && r.url().endsWith('/api/optimizations'))
+      await calculate.click()
+      const { economy, environment, fair } = (await request).postDataJSON()
+      assert.deepEqual([economy, environment, fair], weights)
+      await inList(`Propuesta · ${total}`)
+      assert.equal(await list.getByText(/Cambio autorizado a Plátano/).count(), label === 'Equilibrado' ? 0 : 1)
+      await button('Conservar original').click()
+    }
+    await priority.selectOption({ label: 'Menor huella' })
     await budget.fill('4000')
     await calculate.click()
     await inList('Mínimo $4.050 · Faltan $50')
@@ -134,6 +154,7 @@ try {
     const request = page.waitForRequest(r => r.method() === 'POST')
     await calculate.click()
     const body = (await request).postDataJSON()
+    assert.deepEqual([body.economy, body.environment, body.fair], [0, 100, 0])
     assert.equal(body.budget_clp, 3066)
     assert.equal(body.lines.length, 2)
     assert.equal(body.lines[1].locked, true)

@@ -43,6 +43,7 @@ export const profiles = {
   'Menor precio': { economy: 100, environment: 0, fair: 0 },
   'Menor huella': { economy: 0, environment: 100, fair: 0 },
   'Preferir feria libre': { economy: 0, environment: 0, fair: 100 },
+  'Equilibrado': { economy: 50, environment: 30, fair: 20 },
 }
 
 interface Option {

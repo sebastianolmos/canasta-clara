@@ -28,7 +28,7 @@ Vite incluye `data/sample.json` desde la raíz del repositorio. La muestra se id
 
 Cada línea guarda una instantánea del producto, presentación, procedencia, cantidad, bloqueo, permiso de cambio y marca de compra en `localStorage` bajo `canasta-clara.lista.v1`. El precio personal en CLP prevalece hasta borrarlo. El subtotal suma únicamente presentaciones con precio y señala las pendientes. Los filtros no recalculan la lista. El presupuesto, la prioridad y la propuesta son temporales.
 
-El cliente agrupa solo referencias de una zona y semana, multiplica las presentaciones por la cantidad cotizada y compara feria libre, supermercado y canales originales. Cada perfil asigna todo el peso a una dimensión. Se descarta la respuesta si cambia la entrada o si el importe o la cantidad original difieren de la instantánea. Al aceptar, las líneas públicas se actualizan en orden y se reinician sus marcas y permisos de sustitución. Las líneas personales conservan sus datos.
+El cliente agrupa solo referencias de una zona y semana, multiplica las presentaciones por la cantidad cotizada y compara feria libre, supermercado y canales originales. El cliente envía los pesos del perfil como `economy`, `environment` y `fair`. Se descarta la respuesta si cambia la entrada o si el importe o la cantidad original difieren de la instantánea. Al aceptar, las líneas públicas se actualizan en orden y se reinician sus marcas y permisos de sustitución. Las líneas personales conservan sus datos.
 
 ## Optimización
 

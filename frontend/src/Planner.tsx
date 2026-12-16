@@ -33,6 +33,11 @@ export function Planner(props: Props) {
         </label>
         <small>Compara feria libre, supermercado y canales originales. Los precios personales quedan fijos.</small>
         {profile === 'Menor huella' && <small>Si faltan factores para comparar, se conserva la referencia original.</small>}
+        {profile === 'Equilibrado' && <small>
+          {profiles[profile].economy} % economía · {profiles[profile].environment} % ambiente · {profiles[profile].fair} % afinidad por feria.
+          La afinidad favorece al canal Feria libre como preferencia de compra. Si falta un factor ambiental en alguna
+          alternativa de una línea, el cálculo de esa línea redistribuye ese peso entre economía y afinidad por feria.
+        </small>}
         <Comparison key={JSON.stringify([props.lines, amount, profile])}
           {...props} budget={budget} profile={profile} valid={valid} />
       </>}
