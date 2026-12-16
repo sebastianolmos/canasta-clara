@@ -24,6 +24,9 @@ services:
       DATABASE_URL: postgresql+psycopg://reader:local_reader@db/postgres
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
       OFF_USER_AGENT: ${OFF_USER_AGENT:-CanastaClara/0.2 (https://github.com/sebastianolmos/canasta-clara)}
+      CATALOG_REQUESTS_PER_MINUTE: ${CATALOG_REQUESTS_PER_MINUTE:-90}
+      OPTIMIZATION_REQUESTS_PER_MINUTE: ${OPTIMIZATION_REQUESTS_PER_MINUTE:-30}
+      BARCODE_REQUESTS_PER_MINUTE: ${BARCODE_REQUESTS_PER_MINUTE:-10}
     depends_on:
       db:
         condition: service_healthy

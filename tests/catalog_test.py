@@ -1,6 +1,7 @@
 import io
 import json
 import os
+from collections import OrderedDict
 from urllib.error import HTTPError
 
 import pytest
@@ -11,11 +12,12 @@ CODE = "7800159081409"
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
     if os.getenv("TEST_SAMPLE") != "1":
         pytest.skip("Requires isolated Compose sample")
-    from backend.main import app
+    from backend.main import app, barcode_quota
 
+    monkeypatch.setattr(barcode_quota, "_clients", OrderedDict())
     return TestClient(app)
 
 
@@ -83,6 +85,17 @@ def test_provider_errors(client, monkeypatch, error, status):
 def test_unknown_and_rate_limit(client, monkeypatch):
     monkeypatch.setattr(off, "urlopen", lambda *args, **kwargs: io.BytesIO(
         b'{"status":"failure","result":{"id":"product_not_found"}}'))
+    now = 0.0
+    monkeypatch.setattr(off, "monotonic", lambda: now)
+    other = TestClient(client.app, client=("203.0.113.2", 12345))
     for i in range(15):
-        assert client.get(f"/api/products/{i:013}").status_code == 404
-    assert client.get("/api/products/" + CODE).status_code == 429
+        caller = client if i < 8 else other
+        assert caller.get(f"/api/products/{i:013}").status_code == 404
+    response = other.get("/api/products/" + CODE)
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "60"
+    assert client.get("/api/products/0000000000000").status_code == 404
+    assert len(off._requests) == 15
+    now = 60.0
+    assert other.get("/api/products/" + CODE).status_code == 404
+    assert len(off._requests) == 1

@@ -1,6 +1,7 @@
 """Read-only Open Food Facts v3 adapter. No local market prices are attached."""
 import json
 from collections import deque
+from math import ceil
 from threading import Lock
 from time import monotonic
 from urllib.error import HTTPError, URLError
@@ -49,7 +50,10 @@ def lookup(code: str, user_agent: str) -> Label | None:
         while _requests and _requests[0] <= now - 60:
             _requests.popleft()
         if len(_requests) >= 15:
-            raise HTTPException(429, "Límite de consultas. Espera un minuto.")
+            raise HTTPException(
+                429, "Se alcanzó el límite de consultas a Open Food Facts.",
+                headers={"Retry-After": str(max(1, ceil(_requests[0] + 60 - now)))},
+            )
         _requests.append(now)
 
     fields = ("product_name_es,product_name,brands,quantity,nutriscore_grade,"

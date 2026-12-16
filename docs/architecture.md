@@ -57,10 +57,24 @@ El contenedor de la API desactiva el registro de accesos de Uvicorn para evitar 
 
 CORS limita la lectura desde navegadores al origen indicado en `WEB_ORIGIN`, sin ruta. Los clientes externos al navegador pueden consultar la API pública. El servidor valida la canasta y rechaza campos adicionales, incluidos precios personales.
 
+## Cuotas de la API
+
+Las cuotas son independientes por dirección IP y operación. Cada solicitud admitida ocupa un lugar durante 60 segundos, incluso si el resultado viene de caché o termina en error. Ante exceso, la API devuelve 429 y `Retry-After` en segundos, visible desde el origen web autorizado. La interfaz conserva la lista y permite reintentar. `GET /api/health` y las comprobaciones CORS quedan fuera de las cuotas.
+
+| Variable | Solicitudes por minuto | Operación y criterio |
+|---|---:|---|
+| `CATALOG_REQUESTS_PER_MINUTE` | 90 | `GET /api/catalog` y `GET /api/coverage` comparten cuota. La cobertura inicial, los filtros, la búsqueda al escribir y las páginas pueden generar varias lecturas seguidas. |
+| `OPTIMIZATION_REQUESTS_PER_MINUTE` | 30 | `POST /api/optimizations`. Da margen para comparar repetidamente presupuestos y perfiles y limita la frecuencia del cálculo. |
+| `BARCODE_REQUESTS_PER_MINUTE` | 10 | `GET /api/products/{code}`. Cada consulta requiere enviar el formulario. Se aplica también a fichas en caché. |
+
+Los valores aceptan enteros de 1 a 300. Compose lee las variables del entorno o de `.env`. En Render se pueden ajustar en el entorno del Web Service. Cada operación conserva en memoria hasta 4.096 direcciones por proceso y descarta las entradas vencidas al recibir otra solicitud de esa operación. Al llenarse, una dirección nueva recibe 429 hasta que expire una entrada. El reinicio borra el estado. El contenedor usa un proceso de Uvicorn. Varias réplicas tendrían cuotas independientes, incluida la cuota externa de Open Food Facts.
+
+En local se usa la IP de la conexión. En Render, la variable automática `RENDER=true` habilita `CF-Connecting-IP`, la IP única que el borde de Cloudflare entrega al origen detrás del ingreso administrado. La API valida el valor y usa la IP de conexión si falta, viene duplicado o es inválido. El contenedor deshabilita la interpretación automática de encabezados de proxy por Uvicorn. Este modo presupone que el tráfico público pasa por el borde administrado de Render. Si cambia la topología, verificar en un entorno de pruebas qué encabezado entrega el ingreso y si reemplaza valores enviados por el cliente. Las personas que comparten una IP también comparten cuota. Las direcciones se usan en memoria y la aplicación no las persiste. [Ingreso de Render](https://render.com/articles/how-render-handles-ddos-attacks) · [Encabezados de Cloudflare](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip) · [Variables de Render](https://render.com/docs/environment-variables).
+
 ## Cobertura y fallos
 
 `GET /api/products/{code}` permite 8, 12, 13 o 14 dígitos y consulta [Open Food Facts v3](https://openfoodfacts.github.io/openfoodfacts-server/api/) al enviar el formulario. Se valida el formato sin comprobar el dígito verificador. Las fichas pueden carecer de nombre, marca, cantidad, Nutri-Score o Green-Score. Ninguna ficha recibe precios de ODEPA. Las calificaciones provienen del proveedor y son independientes del factor de emisiones por categoría.
 
-El adaptador usa identificación de aplicación, espera de red de cinco segundos y un máximo de 15 consultas externas por minuto por proceso. Mantiene hasta 256 resultados o ausencias por 15 minutos. Si se escala a varios procesos habrá que coordinar el límite por IP. Se distinguen código desconocido (404), límite (429), error externo (502) y espera agotada (504). El ingreso manual sigue disponible.
+El adaptador usa identificación de aplicación, espera de red de cinco segundos y un máximo compartido de 15 consultas externas por minuto por proceso. Mantiene hasta 256 resultados o ausencias por 15 minutos. Los aciertos en caché consumen solo cuota de la API. Se distinguen código desconocido (404), límite (429), error externo (502) y espera agotada (504). El ingreso manual sigue disponible.
 
 Validar cantidades, presupuesto, tamaños de entrada y procedencia de precios. Acotar solicitudes externas y trabajo del optimizador. Devolver errores accionables y distinguir una canasta inviable de una caída del servicio.

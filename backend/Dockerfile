@@ -16,4 +16,4 @@ CMD ["sh", "-ec", "ruff check && python -m pytest"]
 
 FROM base AS runtime
 USER 10001
-CMD ["sh", "-c", "exec uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]
+CMD ["sh", "-c", "exec uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --no-proxy-headers --no-access-log"]

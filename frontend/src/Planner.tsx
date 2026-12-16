@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { pesos } from './api'
+import { pesos, RateLimitError } from './api'
 import { compare, profiles } from './basket'
 import type { Line } from './List'
 
@@ -61,7 +61,7 @@ function Comparison({ lines, subtotal, save, budget, profile, valid }: Props & {
     try {
       setResult(await compare(lines, budget, profile))
     } catch (err) {
-      setError(err instanceof Error && err.constructor === Error ? err.message :
+      setError(err instanceof RateLimitError || (err instanceof Error && err.constructor === Error) ? err.message :
         'Sin respuesta del servidor. Vuelve a intentar.')
     } finally {
       setBusy(false)

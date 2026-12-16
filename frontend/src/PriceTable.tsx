@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
-import { dates, get, initial, pageSize, pesos, regions, samplePage,
+import { dates, get, initial, pageSize, pesos, RateLimitError, regions, samplePage,
   type Catalog, type Coverage, type Product } from './api'
 import type { Add } from './List'
 import { catalogEntry } from './basket'
@@ -34,7 +34,7 @@ function Results({ filters, online, add, change }: {
 }) {
   const { region, sector, week, channel, q, page } = filters
   const [data, setData] = useState<Catalog>()
-  const [failed, setFailed] = useState(false)
+  const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [open, setOpen] = useState('')
   const params = new URLSearchParams({
@@ -45,8 +45,10 @@ function Results({ filters, online, add, change }: {
     if (!online) return
     const controller = new AbortController()
     const timer = setTimeout(() => {
-      get<Catalog>(`catalog?${params}`, controller.signal).then(setData).catch(() => {
-        if (!controller.signal.aborted) setFailed(true)
+      get<Catalog>(`catalog?${params}`, controller.signal).then(setData).catch(err => {
+        if (!controller.signal.aborted) {
+          setError(err instanceof RateLimitError ? err.message : 'No pudimos actualizar los precios.')
+        }
       })
     }, 200)
     return () => { clearTimeout(timer); controller.abort() }
@@ -59,11 +61,11 @@ function Results({ filters, online, add, change }: {
   const pages = Math.ceil((catalog?.total ?? 0) / pageSize)
 
   return <>
-    {failed && <div role="alert">No pudimos actualizar los precios.
-      <button className="light" onClick={() => { setRetry(retry + 1); setFailed(false) }}>Reintentar</button>
+    {error && <div role="alert">{error}
+      <button className="light" onClick={() => { setRetry(retry + 1); setError('') }}>Reintentar</button>
     </div>}
     {!data && isSample && <p role="status">Muestra local · RM Centro · 7–11 dic 2026</p>}
-    {!catalog ? !failed && <p role="status">Buscando…</p> : <>
+    {!catalog ? !error && <p role="status">Buscando…</p> : <>
       <div className="summary">
         <h2>{catalog.total} {catalog.total === 1 ? 'presentación' : 'presentaciones'}</h2>
         <span>ODEPA · CLP</span>

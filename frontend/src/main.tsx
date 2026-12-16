@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ShoppingBasket, ListChecks } from 'lucide-react'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
-import { get, initial, regions, sampleCoverage, type Coverage } from './api'
+import { get, initial, RateLimitError, regions, sampleCoverage, type Coverage } from './api'
 import { PriceTable } from './PriceTable'
 import { Barcode, Manual } from './Personal'
 import { ShoppingList, useList } from './List'
@@ -36,7 +36,7 @@ function App() {
   const [region, setRegion] = useState(initial.region_id)
   const [tab, setTab] = useState('Catálogo')
   const [markets, setMarkets] = useState<Coverage[]>()
-  const [failed, setFailed] = useState(false)
+  const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -46,10 +46,11 @@ function App() {
       try {
         const data = await get<Coverage[]>('coverage', controller.signal)
         if (!controller.signal.aborted) setMarkets(data)
-      } catch {
+      } catch (err) {
         if (controller.signal.aborted) return
-        if (remaining) timer = window.setTimeout(() => connect(remaining - 1), 3000)
-        else setFailed(true)
+        if (err instanceof RateLimitError) setError(err.message)
+        else if (remaining) timer = window.setTimeout(() => connect(remaining - 1), 3000)
+        else setError('Sin conexión al catálogo.')
       }
     }
     connect(5)
@@ -67,9 +68,9 @@ function App() {
       <section>
         <h1>Precios semanales</h1>
         <p>Compara precios promedio y arma tu lista de compras.</p>
-        {!markets && <div role="status">{failed ?
-          <>Sin conexión al catálogo. <button className="light" onClick={() => {
-            setAttempt(attempt + 1); setFailed(false)
+        {!markets && <div role="status">{error ?
+          <>{error} <button className="light" onClick={() => {
+            setAttempt(attempt + 1); setError('')
           }}>Reintentar</button></> : 'Conectando al catálogo… Puedes editar tu lista.'}</div>}
         <label>Región
           <select value={region} onChange={e => setRegion(Number(e.target.value))}>

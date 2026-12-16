@@ -8,6 +8,14 @@ try {
   const button = name => page.getByRole('button', { name, exact: true })
   const list = page.locator('aside')
   const inList = text => list.getByText(text, { exact: true }).first().waitFor()
+  const quota = detail => route => route.fulfill({
+    status: 429, json: { detail },
+    headers: { 'Retry-After': '7', 'Access-Control-Allow-Origin': '*',
+      'Access-Control-Expose-Headers': 'Retry-After' },
+  })
+  const waitMessage = /Vuelve a intentar en 7 segundos/
+  const storageKey = 'canasta-clara.lista.v1'
+  const savedList = () => page.evaluate(key => localStorage.getItem(key), storageKey)
 
   // Edit the sample during an outage, then recover through the visible retry button.
   await page.route('**/api/coverage', route => route.abort())
@@ -21,6 +29,10 @@ try {
   await button('Reintentar').waitFor({ timeout: 30000 })
   await inList('$2.200')
   await page.unroute('**/api/coverage')
+  await page.route('**/api/coverage', quota('Demasiadas solicitudes para consultar el catálogo.'), { times: 1 })
+  await button('Reintentar').click()
+  await page.getByRole('status').filter({ hasText: waitMessage }).waitFor()
+  await inList('$2.200')
   await button('Reintentar').click()
   await page.getByText(/Muestra local/).waitFor({ state: 'hidden' })
   await inList('$2.200')
@@ -31,6 +43,15 @@ try {
   await page.getByText(/Muestra local/).waitFor({ state: 'hidden' })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360)
 
+  await page.route('**/api/catalog?*', quota('Demasiadas solicitudes para consultar el catálogo.'), { times: 1 })
+  const beforeSearch = await savedList()
+  await page.getByLabel('Buscar alimento').fill('limon')
+  await page.getByRole('alert').filter({ hasText: waitMessage }).waitFor()
+  assert.equal(await savedList(), beforeSearch)
+  await button('Reintentar').click()
+  await page.getByText(/Muestra local/).waitFor({ state: 'hidden' })
+  await page.getByLabel('Buscar alimento').fill('')
+  await page.getByText('44 presentaciones').waitFor()
   await button('Siguiente').click()
   await page.getByText('2 de 5').waitFor()
   await page.getByLabel('Región').selectOption('1')
@@ -56,6 +77,11 @@ try {
   await page.locator('form [name=price]').fill('990')
   await button('Agregar a mi lista').click()
   await input.fill('0000000000000')
+  const beforeBarcode = await savedList()
+  await page.route('**/api/products/0000000000000', quota('Demasiadas solicitudes para consultar códigos.'), { times: 1 })
+  await button('Consultar código').click()
+  await page.getByRole('alert').filter({ hasText: waitMessage }).waitFor()
+  assert.equal(await savedList(), beforeBarcode)
   await button('Consultar código').click()
   await page.getByText('Proveedor sin conexión').waitFor()
   await page.reload()
@@ -81,6 +107,12 @@ try {
     const budget = list.getByLabel('Presupuesto')
     const calculate = button('Comparar canastas')
     await budget.fill('1100')
+    const beforeComparison = await savedList()
+    await page.route('**/api/optimizations', quota('Demasiadas solicitudes para comparar canastas.'), { times: 1 })
+    await calculate.click()
+    await list.getByRole('alert').filter({ hasText: waitMessage }).waitFor()
+    assert.equal(await savedList(), beforeComparison)
+    assert.equal(await budget.inputValue(), '1100')
     await page.route('**/api/optimizations', route => route.fulfill({
       status: 503, json: { detail: 'Catálogo temporalmente fuera de servicio' },
       headers: { 'Access-Control-Allow-Origin': '*' },

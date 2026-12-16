@@ -2,10 +2,10 @@ from datetime import date
 from functools import cache
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Path, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import AnyHttpUrl, PostgresDsn
+from pydantic import AnyHttpUrl, Field, PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -13,6 +13,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from .catalog import Catalog, Coverage, coverage, read_catalog
 from .off import Label, lookup
 from .optimizations import Basket, Result, optimize
+from .quotas import Quota, enforce
+
+RequestsPerMinute = Annotated[int, Field(ge=1, le=300)]
 
 
 class Settings(BaseSettings):
@@ -21,9 +24,25 @@ class Settings(BaseSettings):
     off_user_agent: str = "CanastaClara/0.2 (https://github.com/sebastianolmos/canasta-clara)"
     database_url: PostgresDsn
     web_origin: AnyHttpUrl = AnyHttpUrl("http://localhost:5173")
+    render: bool = False
+    catalog_requests_per_minute: RequestsPerMinute = 90
+    optimization_requests_per_minute: RequestsPerMinute = 30
+    barcode_requests_per_minute: RequestsPerMinute = 10
 
 
 settings = Settings()
+catalog_quota = Quota(settings.catalog_requests_per_minute)
+optimization_quota = Quota(settings.optimization_requests_per_minute)
+barcode_quota = Quota(settings.barcode_requests_per_minute)
+limit_catalog = Depends(enforce(catalog_quota, "consultar el catálogo", render=settings.render))
+limit_optimization = Depends(enforce(
+    optimization_quota, "comparar canastas", render=settings.render,
+))
+limit_barcode = Depends(enforce(barcode_quota, "consultar códigos", render=settings.render))
+quota_response = {
+    "description": "Límite de solicitudes",
+    "headers": {"Retry-After": {"schema": {"type": "integer"}, "description": "Espera en segundos"}},
+}
 engine = create_engine(
     str(settings.database_url),
     hide_parameters=True,
@@ -38,6 +57,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[str(settings.web_origin).rstrip("/")],
     allow_methods=["GET", "POST"],
+    expose_headers=["Retry-After"],
 )
 
 
@@ -53,7 +73,9 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/catalog", responses={503: {"description": "Catálogo no disponible"}})
+@app.get("/api/catalog", dependencies=[limit_catalog], responses={
+    429: quota_response, 503: {"description": "Catálogo no disponible"},
+})
 def catalog(
     region_id: Annotated[int, Query(ge=1, le=16)] = 13,
     sector: Annotated[str, Query(min_length=1, max_length=100)] = "Centro",
@@ -67,15 +89,15 @@ def catalog(
         return read_catalog(connection, region_id, sector, week, channel, q, page, size)
 
 
-@app.get("/api/coverage")
+@app.get("/api/coverage", dependencies=[limit_catalog], responses={429: quota_response})
 @cache
 def markets() -> list[Coverage]:
     with engine.connect() as connection:
         return coverage(connection)
 
 
-@app.get("/api/products/{code}", responses={
-    404: {"description": "Código desconocido"}, 429: {"description": "Límite de consultas"},
+@app.get("/api/products/{code}", dependencies=[limit_barcode], responses={
+    404: {"description": "Código desconocido"}, 429: quota_response,
     502: {"description": "Proveedor no disponible"}, 504: {"description": "Tiempo agotado"},
 })
 def product(code: Annotated[str, Path(pattern=r"^([0-9]{8}|[0-9]{12,14})$")]) -> Label:
@@ -85,6 +107,8 @@ def product(code: Annotated[str, Path(pattern=r"^([0-9]{8}|[0-9]{12,14})$")]) ->
     return label
 
 
-@app.post("/api/optimizations", responses={503: {"description": "Catálogo no disponible"}})
+@app.post("/api/optimizations", dependencies=[limit_optimization], responses={
+    429: quota_response, 503: {"description": "Catálogo no disponible"},
+})
 def optimization(basket: Basket) -> Result:
     return optimize(engine, basket)

@@ -43,15 +43,27 @@ export interface Label {
 
 const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
+export class RateLimitError extends Error {}
+
+export async function responseError(response: Response, fallback: string): Promise<Error> {
+  const { detail } = (await response.json().catch(() => null)) ?? {}
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get('Retry-After'))
+    const message = typeof detail === 'string' ? detail : 'Hay demasiadas solicitudes.'
+    const wait = Number.isSafeInteger(seconds) && seconds > 0
+      ? `Vuelve a intentar en ${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}.`
+      : 'Espera un momento y vuelve a intentar.'
+    return new RateLimitError(`${message} ${wait}`)
+  }
+  return new Error(typeof detail === 'string' ? detail : fallback)
+}
+
 export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   const timeout = AbortSignal.timeout(12000)
   const response = await fetch(`${baseUrl}/api/${path}`, {
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
-  if (!response.ok) {
-    const error = await response.json().catch(() => null)
-    throw new Error(typeof error?.detail === 'string' ? error.detail : 'Consulta no disponible.')
-  }
+  if (!response.ok) throw await responseError(response, 'Consulta no disponible.')
   return response.json()
 }
 

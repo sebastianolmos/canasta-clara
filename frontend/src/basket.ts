@@ -1,4 +1,4 @@
-import { initial, regions, samplePage, type Product, type Quote } from './api'
+import { initial, regions, responseError, samplePage, type Product, type Quote } from './api'
 import type { Line } from './List'
 
 export interface Source {
@@ -96,10 +96,8 @@ export async function compare(lines: Line[], budget: number, profile: keyof type
     body: JSON.stringify({ region_id, sector, week, channels: [...channels],
       budget_clp: Math.max(0, budget - fixed), ...profiles[profile], lines: requests }),
   })
-  if (!response.ok) {
-    const detail = (await response.json().catch(() => null))?.detail
-    throw new Error(typeof detail === 'string' ? detail : 'No se pudo comparar. Intenta nuevamente.')
-  }
+  if (!response.ok)
+    throw await responseError(response, 'No se pudo comparar. Intenta nuevamente.')
   const result: Result = await response.json()
   let index = 0
   const next = lines.map(line => {
