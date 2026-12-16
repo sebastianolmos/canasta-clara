@@ -7,6 +7,8 @@ import { get, initial, RateLimitError, regions, sampleCoverage, type Coverage, t
 import { PriceTable } from './PriceTable'
 import { Barcode, Manual } from './Personal'
 import { ShoppingList, useList } from './List'
+import { HistoryPanel } from './HistoryPanel'
+import { useHistory } from './history'
 
 function Help() {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -27,12 +29,14 @@ function Help() {
       </ol>
       <p>ODEPA informa promedios por semana, zona y canal de venta. El precio en tu local puede variar. Un precio ausente no equivale a $0.</p>
       <p>Open Food Facts ayuda a identificar productos por código de barras. Los precios que ingresas se guardan solo en este navegador.</p>
+      <p>Guarda una simulación para revisarla después. Cuando hayas comprado una propuesta aceptada, confírmala en <strong>Historial</strong> para incluirla en tus totales.</p>
     </dialog>
   </>
 }
 
 function App() {
   const list = useList()
+  const history = useHistory()
   const [region, setRegion] = useState(initial.region_id)
   const [allRegions, setAllRegions] = useState(false)
   const [target, setTarget] = useState<{ zone?: Zone; revision: number }>({ revision: 0 })
@@ -73,6 +77,7 @@ function App() {
   return <>
     <header>
       <div className="brand"><ShoppingBasket size={34} />Canasta Clara</div>
+      <a href="#historial" className="history-link">Historial</a>
       <Help />
       <a href="#lista" className="list-link" aria-live="polite"><ListChecks size={18} />Mi lista ({count})</a>
     </header>
@@ -110,7 +115,8 @@ function App() {
           <small>Los promedios históricos pueden diferir del precio en cada local.</small>
         </footer>
       </section>
-      <ShoppingList {...list} />
+      <ShoppingList {...list} record={history.save} />
+      <HistoryPanel {...history} />
     </main>
     <footer className="credit">Desarrollado por <a href="https://solmos.dev">Sebastian Olmos</a></footer>
   </>

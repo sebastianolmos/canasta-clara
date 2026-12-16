@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { pesos } from './api'
+import { lineCost, totals, type HistoryRecord, type useHistory } from './history'
+
+const date = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short' })
+const decimal = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 4, signDisplay: 'exceptZero' })
+const savingsText = (value: number) => value < 0 ? `${pesos.format(-value)} de costo adicional` : pesos.format(value)
+const impactText = (change: number | null) => change === null ? 'Sin cobertura comparable' :
+  `${decimal.format(change)} kg CO₂e`
+
+function localDay(timestamp: string) {
+  const time = new Date(timestamp)
+  return [time.getFullYear(), time.getMonth() + 1, time.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+}
+
+function RecordCard({ record, confirm, remove }: Pick<ReturnType<typeof useHistory>, 'confirm' | 'remove'> & {
+  record: HistoryRecord
+}) {
+  const { baseline, cost, savings, comparable, lines, change } = totals(record)
+  const timestamp = record.confirmedAt ?? record.comparedAt
+  const label = record.confirmedAt ? 'Compra confirmada' : record.acceptedAt ? 'Propuesta aceptada' : 'Simulación guardada'
+  return <article>
+    <strong>{label}</strong> · <time dateTime={timestamp}>{date.format(new Date(timestamp))}</time>
+    <p>Línea base {pesos.format(baseline)} · {record.acceptedAt ? 'Opción aceptada' : 'Opción simulada'} {pesos.format(cost)}</p>
+    <small>{savings < 0 ? 'Costo adicional' : 'Ahorro estimado'} {pesos.format(Math.abs(savings))} · {impactText(change)}
+      {' · '}{comparable} de {lines} líneas comparables</small>
+    <details className="alternatives">
+      <summary>Ver referencias</summary>
+      <small>Comparada el {date.format(new Date(record.comparedAt))} · {record.profile} · Presupuesto {pesos.format(record.budget)}</small>
+      <div className="history-baskets">
+        {([['Línea base', record.original], [record.acceptedAt ? 'Opción aceptada' : 'Opción simulada', record.selected]] as const)
+          .map(([title, basket]) => <div key={title}>
+            <h4>{title}</h4>
+            <ul>{basket.map((line, i) => <li key={i}>
+              <strong>{line.count} × {line.unit} · {line.name}</strong>
+              <small>{line.origin}</small>
+              <small>{line.price === undefined ? 'Referencia' : 'Precio personal'} · {pesos.format(lineCost(line))} ·
+                {' '}{line.impact === null ? 'Sin estimación de huella' : `${line.impact.toLocaleString('es-CL', { maximumFractionDigits: 4 })} kg CO₂e`}</small>
+            </li>)}</ul>
+          </div>)}
+      </div>
+    </details>
+    <div className="history-actions">
+      {record.acceptedAt && !record.confirmedAt && <button onClick={() => confirm(record.id)}>Confirmar compra</button>}
+      <button className="light" onClick={() => {
+        if (window.confirm('¿Borrar este registro del historial?')) remove(record.id)
+      }}>Borrar registro</button>
+    </div>
+  </article>
+}
+
+export function HistoryPanel({ records, failed, confirm, remove }: ReturnType<typeof useHistory>) {
+  const [from, setFrom] = useState('')
+  const [until, setUntil] = useState('')
+  const invalid = !!(from && until && from > until)
+  function inPeriod(timestamp: string) {
+    const day = localDay(timestamp)
+    return !invalid && (!from || day >= from) && (!until || day <= until)
+  }
+  const purchases = records.filter(record => record.confirmedAt && inPeriod(record.confirmedAt))
+    .sort((a, b) => b.confirmedAt!.localeCompare(a.confirmedAt!))
+  const simulations = records.filter(record => !record.confirmedAt && inPeriod(record.comparedAt))
+    .sort((a, b) => b.comparedAt.localeCompare(a.comparedAt))
+  let savings = 0
+  let comparable = 0
+  let lines = 0
+  let change = 0
+  for (const purchase of purchases) {
+    const result = totals(purchase)
+    savings += result.savings
+    comparable += result.comparable
+    lines += result.lines
+    change += result.change ?? 0
+  }
+
+  return <section id="historial" className="panel history" aria-labelledby="history-title">
+    <h2 id="history-title">Historial de ahorro e impacto</h2>
+    <p>Los registros se guardan en este navegador. Confirma una propuesta aceptada cuando hayas hecho la compra.</p>
+    <fieldset className="history-period">
+      <legend>Período</legend>
+      <label>Desde<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
+      <label>Hasta<input type="date" value={until} onChange={e => setUntil(e.target.value)} /></label>
+    </fieldset>
+    <small>Sin fechas se muestra todo el historial. Las compras se filtran por confirmación y las simulaciones por comparación.</small>
+    {invalid && <p role="alert">La fecha de inicio debe ser anterior o igual a la fecha de término.</p>}
+    {failed && <p role="alert">No pudimos acceder al historial local o guardar el cambio. Vuelve a intentar.</p>}
+    <section aria-labelledby="purchases-title">
+      <h3 id="purchases-title">Compras confirmadas</h3>
+      {purchases.length ? <>
+        <dl className="history-metrics">
+          <div><dt>Compras</dt><dd>{purchases.length}</dd></div>
+          <div><dt>Ahorro neto estimado</dt><dd>{savingsText(savings)}</dd></div>
+          <div><dt>Variación comparable</dt><dd>{impactText(comparable ? change : null)}</dd></div>
+          <div><dt>Cobertura ambiental</dt><dd>{comparable} de {lines} líneas</dd></div>
+        </dl>
+        <small>Se comparan los precios de referencia y los precios personales guardados con la línea base. Los importes son estimados.
+          {' '}En CO₂e, un valor positivo indica aumento. La huella por categoría excluye transporte.</small>
+        {purchases.map(record => <RecordCard key={record.id} {...{ record, confirm, remove }} />)}
+      </> : <p>{invalid ? 'Revisa las fechas para ver tus compras.' : 'Sin compras confirmadas en este período.'}</p>}
+    </section>
+    <section aria-labelledby="simulations-title">
+      <h3 id="simulations-title">Simulaciones y propuestas pendientes</h3>
+      <small>Solo las compras confirmadas se incluyen en los totales.</small>
+      {simulations.length ? simulations.map(record => <RecordCard key={record.id} {...{ record, confirm, remove }} />) :
+        <p>{invalid ? 'Revisa las fechas para ver tus simulaciones.' : 'Sin simulaciones guardadas en este período.'}</p>}
+    </section>
+  </section>
+}

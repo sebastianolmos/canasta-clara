@@ -7,7 +7,7 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
-    "test:e2e": "node tests/catalog.mjs"
+    "test:e2e": "node tests/catalog.mjs && node tests/history.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

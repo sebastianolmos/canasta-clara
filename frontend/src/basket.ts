@@ -122,7 +122,7 @@ export async function compare(lines: Line[], budget: number, profile: keyof type
     throw await responseError(response, 'No se pudo comparar. Intenta nuevamente.')
   const result: Result = await response.json()
   let index = 0
-  let individual: Line[] | undefined
+  let individual: { lines: Line[]; options: Option[] } | undefined
   const next = lines.map(line => {
     if (line.price !== undefined) return line
     const original = result.original.lines[index]
@@ -139,7 +139,10 @@ export async function compare(lines: Line[], budget: number, profile: keyof type
       option.description === choice.description && option.channel === choice.channel)!
     const previous = publicLines[choice.line - 1]
     const changed = applyOption(previous, selected.option)
-    individual = lines.map(line => line === previous ? changed : line)
+    individual = {
+      lines: lines.map(line => line === previous ? changed : line),
+      options: result.original.lines.map((option, i) => i === choice.line - 1 ? selected.option : option),
+    }
   }
   return { ...result, fixed, next, individual }
 }

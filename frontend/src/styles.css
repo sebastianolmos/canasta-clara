@@ -34,6 +34,8 @@ footer { padding: 22px 0; }
 .credit { text-align: center; font-size: 14px; border-top: 1px solid #dbe2d8; }
 .credit a { display: inline; }
 .help { margin-left: auto; }
+.history-link { margin-left: auto; min-height: 44px; }
+.history-link + .help { margin-left: 0; }
 dialog {
   width: min(500px, 92%);
   padding: 20px;
@@ -130,6 +132,20 @@ article .row:last-child { margin-top: 10px; }
 .alternatives li + li { border-top: 1px solid #dbe2d8; margin-top: 10px; padding-top: 10px; }
 .choice { padding: 6px 10px 10px; margin-top: 6px; background: #fff; border-radius: 8px; }
 aside input, aside select { border-color: #74887e; }
+.history { grid-column: 1 / -1; margin-top: 0; }
+.history section + section { margin-top: 24px; }
+.history-period, .history-metrics, .history-baskets { display: grid; gap: 12px; }
+.history-period, .history-baskets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.history-period { max-width: 460px; padding: 0; border: 0; margin: 16px 0 0; }
+.history-period legend { font-weight: 650; }
+.history-period label { margin-top: 4px; }
+.history-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); }
+.history-metrics > div { background: #eef4eb; padding: 12px; border-radius: 10px; }
+.history-metrics dt { font-size: 14px; }
+.history-metrics dd { margin: 4px 0 0; font-weight: 750; }
+.history-baskets h4 { margin-bottom: 4px; }
+.history-baskets ul { margin: 0; padding-left: 18px; }
+.history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 24px 0; }
@@ -140,6 +156,7 @@ aside input, aside select { border-color: #74887e; }
   .brand svg { width: 26px; }
   header { padding: 12px 0; flex-wrap: wrap; }
   .brand { flex-basis: 100%; }
+  .history-link { margin-left: 0; }
   .help { margin-left: 0; font-size: 13px; }
   .list-link { font-size: 13px; padding: 8px; }
   .filters { grid-template-columns: 1fr 1fr; gap: 0 8px; }
@@ -150,4 +167,5 @@ aside input, aside select { border-color: #74887e; }
   .product small { padding: 0; }
   h2 { font-size: 17px; }
   .details, aside, .panel { padding: 14px; }
+  .history-baskets { grid-template-columns: 1fr; }
 }

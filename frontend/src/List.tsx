@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { pesos } from './api'
 import { alternative, example, type Source } from './basket'
 import { Planner } from './Planner'
+import type { useHistory } from './history'
 
 export interface Entry {
   name: string
@@ -76,8 +77,11 @@ export function PriceInput({ price, onChange }: {
   </label>
 }
 
-export function ShoppingList({ lines, save, failed }: ReturnType<typeof useList>) {
+export function ShoppingList({ lines, save, failed, record }: ReturnType<typeof useList> & {
+  record: ReturnType<typeof useHistory>['save']
+}) {
   const [shopping, setShopping] = useState(false)
+  const [notice, setNotice] = useState('')
   const checked = lines.filter(line => line.checked).length
   let subtotal = 0
   let pending = 0
@@ -95,6 +99,7 @@ export function ShoppingList({ lines, save, failed }: ReturnType<typeof useList>
     <h2>Mi lista</h2>
     <p>{failed ? 'No pudimos acceder al almacenamiento. Los cambios podrían perderse.' :
       'Se guarda solo en este navegador.'}</p>
+    {notice && <p role="status">{notice}</p>}
     {!lines.length ? <>
       <p>Abre un producto para agregarlo o ingresa uno manualmente.</p>
       <button className="action" onClick={() => save(example())}>Usar canasta de ejemplo</button>
@@ -153,7 +158,12 @@ export function ShoppingList({ lines, save, failed }: ReturnType<typeof useList>
       {pending > 0 && <small>Sin incluir {pending} {pending === 1 ? 'producto sin precio' : 'productos sin precio'}.</small>}
     </>}
     <div hidden={shopping || !lines.length}>
-      <Planner lines={lines} subtotal={subtotal} pending={pending} save={save} />
+      <Planner lines={lines} subtotal={subtotal} pending={pending} save={save} record={(value, accepted) => {
+        const saved = record(value, accepted)
+        if (accepted) setNotice(saved ? 'Propuesta aceptada. Confirma la compra desde el historial cuando la hagas.' :
+          'Propuesta aceptada. El navegador no pudo guardarla en el historial.')
+        return saved
+      }} />
     </div>
   </aside>
 }

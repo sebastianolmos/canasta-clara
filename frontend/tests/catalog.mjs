@@ -220,6 +220,8 @@ try {
     assert.equal(await savedList(), beforeChoices)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
     await button('Aceptar solo este cambio').click()
+    await page.getByRole('region', { name: 'Simulaciones y propuestas pendientes' })
+      .getByText('Línea base $6.779 · Opción aceptada $5.726').waitFor()
     const [beforePotato, ...beforeRest] = JSON.parse(beforeChoices)
     const [potato, ...rest] = JSON.parse(await savedList())
     assert.equal(potato.name, beforePotato.name)

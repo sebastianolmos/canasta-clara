@@ -100,7 +100,7 @@ npm run build
 npm run dev
 ```
 
-El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muestra en localhost:5173, Google Chrome instalado y las dependencias instaladas con `npm ci`, ejecuta `npm run test:e2e` desde `frontend`. Si la muestra usa otro puerto, indica la URL del sitio en `E2E_URL`. Playwright usa un perfil temporal, simula las consultas de etiquetas y comprueba que la lista se conserva al recuperar la conexión con el catálogo.
+El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muestra en localhost:5173, Google Chrome instalado y las dependencias instaladas con `npm ci`, ejecuta `npm run test:e2e` desde `frontend`. Si la muestra usa otro puerto, indica la URL del sitio en `E2E_URL`. Playwright usa un perfil temporal, simula las consultas de etiquetas y comprueba la recuperación del catálogo, el flujo de compra y los totales del historial.
 
 GitHub Actions construye las imágenes, verifica HTTP, ejecuta las pruebas y repite la comprobación de datos después de recrear los contenedores. El flujo usa PostgreSQL local con la muestra y funciona sin secretos de producción. Consulta la [configuración de Render](docs/architecture.md#despliegue-en-render) para conectar el histórico.
 
@@ -120,7 +120,13 @@ También puedes priorizar el menor precio o la feria libre. Se comparan referenc
 
 En [Swagger UI](http://localhost:8000/docs) abre `POST /api/optimizations`, pulsa **Try it out** y luego **Execute**. El ejemplo prioriza el ambiente y permite sustituir la manzana. Con `budget_clp` de 4300 la propuesta cuesta $4.250 y ahorra $2.529. Prueba 4100 para ver el cambio de fruta o 4000 para comprobar el faltante de $50.
 
+### Revisar el historial
+
+Usa **Guardar simulación** para conservar una propuesta sin cambiar la lista. **Aceptar propuesta** o **Aceptar solo este cambio** guardan la opción elegida como pendiente. Después de comprar, abre **Historial** y pulsa **Confirmar compra** en ese registro. Las marcas del modo supermercado funcionan de forma independiente.
+
+El panel suma el ahorro estimado frente a la línea base y la variación de huella en las líneas comparables de las compras confirmadas. Puedes filtrar por fecha, ver las referencias guardadas y borrar registros. Los datos quedan en este navegador y se pierden al borrar el almacenamiento del sitio.
+
 ## Uso de IA
 
-Se usó Codex como apoyo en la revisión del diseño, la implementación, la documentación y el despliegue. La validación incluyó pruebas automatizadas y comprobaciones locales y en la demo pública.
+Se usó Codex como apoyo en la revisión del diseño, la implementación, la documentación y el despliegue. La validación de la aplicación incluyó pruebas automatizadas y comprobaciones locales y en la demo pública. Para el historial y su panel, Codex implementó la interfaz y el almacenamiento local, documentó sus límites y verificó los recorridos en Chrome contra la muestra local.
 

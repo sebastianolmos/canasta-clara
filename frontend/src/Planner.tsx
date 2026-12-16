@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { pesos, RateLimitError } from './api'
 import { compare, profiles, type Choice } from './basket'
+import { snapshot, type useHistory } from './history'
 import type { Line } from './List'
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
   subtotal: number
   pending: number
   save: (lines: Line[]) => void
+  record: ReturnType<typeof useHistory>['save']
 }
 
 export function Planner(props: Props) {
@@ -48,9 +50,12 @@ export function Planner(props: Props) {
 const decimal = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 4 })
 const signed = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 4, signDisplay: 'exceptZero' })
 const balanceText = (value: number) => `${value < 0 ? 'Faltan' : 'Saldo'} ${pesos.format(Math.abs(value))}`
-type ComparisonResult = Awaited<ReturnType<typeof compare>>
+type ComparisonResult = Awaited<ReturnType<typeof compare>> & {
+  simulation?: ReturnType<typeof snapshot>
+  singleChange?: ReturnType<typeof snapshot>
+}
 
-function Comparison({ lines, subtotal, save, budget, profile, valid }: Props & {
+function Comparison({ lines, subtotal, save, record, budget, profile, valid }: Props & {
   budget: number
   profile: keyof typeof profiles
   valid: boolean
@@ -59,11 +64,16 @@ function Comparison({ lines, subtotal, save, budget, profile, valid }: Props & {
   const [draft, setDraft] = useState<{ choice: Choice, result: ComparisonResult }>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [savedId, setSavedId] = useState('')
   async function calculate(choice?: Choice) {
     setBusy(true)
     setError('')
     try {
-      const result = await compare(lines, budget, profile, choice)
+      const result: ComparisonResult = await compare(lines, budget, profile, choice)
+      if (result.proposal) result.simulation = snapshot(budget, profile, lines, result.next,
+        result.original.lines, result.proposal.lines)
+      if (result.individual) result.singleChange = snapshot(budget, profile, lines, result.individual.lines,
+        result.original.lines, result.individual.options)
       if (choice) setDraft({ choice, result })
       else setBase(result)
     } catch (err) {
@@ -77,6 +87,11 @@ function Comparison({ lines, subtotal, save, budget, profile, valid }: Props & {
     setBase(undefined)
     setDraft(undefined)
     setError('')
+  }
+  function accept(lines: Line[], value: ReturnType<typeof snapshot>) {
+    record(value, true)
+    save(lines)
+    close()
   }
   const result = draft?.result ?? base
   if (!result) return <>
@@ -150,11 +165,11 @@ function Comparison({ lines, subtotal, save, budget, profile, valid }: Props & {
                     onClick={() => calculate({ line: i + 1, description: ranked.description, channel: ranked.channel })}>
                     {active ? 'Opción en la propuesta' : 'Probar esta opción'}
                   </button>
-                  {active && draft.result.individual && <div className="choice">
+                  {active && draft.result.individual && draft.result.singleChange && <div className="choice">
                     <p>Si aceptas solo este cambio, tu lista queda en {pesos.format(budget - balance)}.
                       {' '}{balance < 0 ? `Faltan ${pesos.format(-balance)} para cubrirla.` : `Quedan ${pesos.format(balance)} disponibles.`}
                       {' '}Las demás líneas conservan su referencia actual.</p>
-                    <button disabled={busy} onClick={() => { save(draft.result.individual!); close() }}>
+                    <button disabled={busy} onClick={() => accept(draft.result.individual!.lines, draft.result.singleChange!)}>
                       Aceptar solo este cambio
                     </button>
                     <button className="light" disabled={busy} onClick={() => { setDraft(undefined); setError('') }}>
@@ -168,7 +183,14 @@ function Comparison({ lines, subtotal, save, budget, profile, valid }: Props & {
         </details>
       </div>
     })}
-    {proposal && <button disabled={busy} onClick={() => { save(next); close() }}>Aceptar propuesta</button>}
+    {result.simulation && <>
+      <button disabled={busy} onClick={() => accept(next, result.simulation!)}>Aceptar propuesta</button>
+      <button className="light" disabled={busy} onClick={() => {
+        if (record(result.simulation!, false)) setSavedId(result.simulation!.id)
+        else setError('No pudimos guardar la simulación en este navegador.')
+      }}>Guardar simulación</button>
+      {savedId === result.simulation.id && <small role="status">Simulación guardada en el historial.</small>}
+    </>}
     <button className="light" disabled={busy} onClick={close}>Conservar original</button>
   </div>
 }
