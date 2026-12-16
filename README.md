@@ -52,7 +52,7 @@ Para una base administrada, sigue la [guía de carga y acceso de lectura](data/R
 | Variable | Uso |
 | --- | --- |
 | `CATALOG_MODE` | `sample` por defecto o `full` al crear un volumen |
-| `WEB_ORIGIN` | Origen del sitio permitido por la API, por defecto `http://localhost:5173` |
+| `WEB_ORIGIN` | Origen único permitido por CORS, con esquema y sin ruta, por defecto `http://localhost:5173` |
 | `VITE_API_URL` | URL pública de la API sin barra final, por defecto `http://localhost:8000`. Recompila el sitio tras cambiarla |
 | `DATABASE_URL` | Conexión privada de FastAPI mediante `postgresql+psycopg://`. Compose la fija en su base local |
 | `PORT` | Puerto del contenedor independiente de la API, por defecto 8000 |

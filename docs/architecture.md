@@ -44,6 +44,10 @@ Para el sitio estático de Render mantener la raíz del repositorio como context
 
 Para Supabase usar un esquema privado, conexión cifrada y credenciales de servidor. No exponer cadenas de conexión al frontend. Mantener los precios personales fuera del catálogo compartido y de las solicitudes de optimización.
 
+El contenedor de la API desactiva el registro de accesos de Uvicorn para evitar guardar búsquedas y códigos de barras. SQLAlchemy oculta los parámetros de consulta y la validación de configuración omite los valores recibidos en los mensajes de error. Estas medidas no cubren registros de proxies externos. Para comprobar disponibilidad usar `GET /api/health`.
+
+CORS limita la lectura desde navegadores al origen indicado en `WEB_ORIGIN`, sin ruta. Los clientes externos al navegador pueden consultar la API pública. El servidor valida la canasta y rechaza campos adicionales, incluidos precios personales.
+
 ## Cobertura y fallos
 
 `GET /api/products/{code}` permite 8, 12, 13 o 14 dígitos y consulta [Open Food Facts v3](https://openfoodfacts.github.io/openfoodfacts-server/api/) al enviar el formulario. Se valida el formato sin comprobar el dígito verificador. Las fichas pueden carecer de nombre, marca, cantidad, Nutri-Score o Green-Score. Ninguna ficha recibe precios de ODEPA. Las calificaciones provienen del proveedor y son independientes del factor de emisiones por categoría.
