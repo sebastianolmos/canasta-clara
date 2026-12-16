@@ -43,6 +43,56 @@ export interface Label {
   environment: string | null
 }
 
+export interface PlacePriceSummary {
+  name: string
+  reporters: number
+  median_clp: number
+  low_central_clp: number
+  high_central_clp: number
+  last_observed_on: string
+  updated_at: string
+}
+
+export interface FormatPriceSummary {
+  region_id: number
+  presentation: string
+  format_key: string
+  reporters: number
+  median_clp: number
+  low_central_clp: number
+  high_central_clp: number
+  first_observed_on: string
+  last_observed_on: string
+  updated_at: string
+  communes: PlacePriceSummary[]
+  stores: PlacePriceSummary[]
+}
+
+export interface PriceSummary {
+  source: string
+  identity_note: string
+  barcode: string
+  region_id: number
+  status: 'available' | 'insufficient_sample' | 'no_reports'
+  window_days: number
+  min_reporters: number
+  period_start: string
+  period_end: string
+  total_reporters_in_region: number
+  formats: FormatPriceSummary[]
+}
+
+export interface PriceReportInput {
+  barcode: string
+  presentation: string
+  price_clp: number
+  region_id: number
+  commune: string
+  store_name?: string
+  observed_on: string
+  consent: boolean
+}
+
 const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 export class RateLimitError extends Error {}
@@ -66,6 +116,17 @@ export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
   if (!response.ok) throw await responseError(response, 'Consulta no disponible.')
+  return response.json()
+}
+
+export async function post<T>(path: string, body: unknown, fallback = 'Operación no disponible.'): Promise<T> {
+  const response = await fetch(`${baseUrl}/api/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(12000),
+  })
+  if (!response.ok) throw await responseError(response, fallback)
   return response.json()
 }
 

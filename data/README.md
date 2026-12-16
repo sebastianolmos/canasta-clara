@@ -43,6 +43,8 @@ Para una base vacía independiente, usa `python scripts/load.py` para la muestra
 
 Fuera de Docker configura las variables estándar PGHOST, PGPORT, PGDATABASE, PGUSER y la autenticación de libpq con psql instalado. Ejecuta `python scripts/load.py` solo en el destino previsto. El proceso crea tablas nuevas en catalog y carga por COPY dentro de una transacción. Falla si ya existen tablas homónimas y no reemplaza datos. La actualización de una instalación existente requiere una migración separada. En servicios administrados usa SSL y mantén el esquema fuera de las APIs públicas.
 
+El esquema opcional `community` para precios colaborativos por código de barras se gestiona aparte con `python scripts/migrate_community.py up --create-role` (y se revierte con `python scripts/migrate_community.py down --drop-role`), creando el rol restringido `community_app` sin permisos sobre `catalog` ni modificación del rol `reader`.
+
 ### Base administrada
 
 Usa una base dedicada vacía y un rol de carga con permisos para crear esquemas y roles. Comprueba el destino con `psql -X -c "\conninfo"`. En Supabase usa la [conexión directa o el pooler de sesión](https://supabase.com/docs/guides/database/connecting-to-postgres) en el puerto 5432. Configura `PGSSLMODE=verify-full` y `PGSSLROOTCERT` con la ruta al [certificado de la CA](https://supabase.com/docs/guides/platform/ssl-enforcement). Guarda la contraseña en el archivo de contraseñas de libpq fuera del repositorio.

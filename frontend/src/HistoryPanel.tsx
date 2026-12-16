@@ -34,7 +34,7 @@ function RecordCard({ record, confirm, remove }: Pick<ReturnType<typeof useHisto
             <ul>{basket.map((line, i) => <li key={i}>
               <strong>{line.count} × {line.unit} · {line.name}</strong>
               <small>{line.origin}</small>
-              <small>{line.price === undefined ? 'Referencia' : 'Precio personal'} · {pesos.format(lineCost(line))} ·
+              <small>{line.price !== undefined ? 'Precio personal' : line.community ? 'Referencia colaborativa' : 'Referencia'} · {pesos.format(lineCost(line))} ·
                 {' '}{line.impact === null ? 'Sin estimación de huella' : `${line.impact.toLocaleString('es-CL', { maximumFractionDigits: 4 })} kg CO₂e`}</small>
             </li>)}</ul>
           </div>)}

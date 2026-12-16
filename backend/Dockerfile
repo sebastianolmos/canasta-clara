@@ -10,7 +10,7 @@ COPY backend/requirements-test.txt ./
 RUN pip install --no-cache-dir -r requirements-test.txt && pip check
 COPY pyproject.toml ./
 COPY tests/*.py tests/
-COPY scripts/*.py scripts/
+COPY scripts/*.py scripts/*.sql scripts/
 COPY data/sample.json data/
 CMD ["sh", "-ec", "ruff check && python -m pytest"]
 

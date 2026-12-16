@@ -23,9 +23,9 @@ export interface HistoryRecord extends Snapshot {
 
 function copyBasket(lines: Line[], options: Option[]): SnapshotLine[] {
   let publicIndex = 0
-  return lines.map(({ name, unit, origin, reference, price, code, source, count }) => {
-    const impact = price === undefined ? options[publicIndex++].impact : null
-    return { name, unit, origin, reference, price, code, source: source && { ...source }, count,
+  return lines.map(({ name, unit, origin, reference, price, code, source, community, count }) => {
+    const impact = price === undefined && !community ? options[publicIndex++].impact : null
+    return { name, unit, origin, reference, price, code, community, source: source && { ...source }, count,
       impact: impact === null ? null : Number(impact) }
   })
 }

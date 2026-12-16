@@ -182,7 +182,12 @@ aside input, aside select { border-color: #74887e; }
 .history-metrics dd { margin: 4px 0 0; font-weight: 750; }
 .history-baskets h4 { margin-bottom: 4px; }
 .history-baskets ul { margin: 0; padding-left: 18px; }
-.history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.history-actions, .report-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.community-format { margin-top: 12px; padding-top: 12px; border-top: 1px solid #dbe2d8; }
+.community-places { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.community-places li + li { margin-top: 4px; }
+.consent-check { align-items: flex-start; margin-top: 12px; }
+.consent-check input { margin-top: 3px; }
 
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 24px 0; }

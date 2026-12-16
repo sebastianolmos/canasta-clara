@@ -28,7 +28,7 @@ function Help() {
         <li>Activa <strong>Modo supermercado</strong> y marca cada producto a medida que compras.</li>
       </ol>
       <p>ODEPA informa promedios por semana, zona y canal de venta. El precio en tu local puede variar. Un precio ausente no equivale a $0.</p>
-      <p>Open Food Facts ayuda a identificar productos por código de barras. Los precios que ingresas se guardan solo en este navegador.</p>
+      <p>Open Food Facts ayuda a identificar productos por código de barras. Los precios que ingresas en tu lista se guardan solo en este navegador; compartir un precio observado es opcional y separado.</p>
       <p>Guarda una simulación para revisarla después. Cuando hayas comprado una propuesta aceptada, confírmala en <strong>Historial</strong> para incluirla en tus totales.</p>
     </dialog>
   </>
@@ -108,7 +108,7 @@ function App() {
           <PriceTable key={target.revision} region={catalogRegion} target={target.zone}
             markets={(markets ?? sampleCoverage).filter(m => allRegions || m.region_id === region)}
             online={!!markets} add={list.add} context={context} back={returnToContext} /> :
-          tab === 'Código de barras' ? <Barcode region={regions[region]} add={list.add} /> :
+          tab === 'Código de barras' ? <Barcode regionId={region} region={regions[region]} add={list.add} /> :
             <Manual region={regions[region]} add={list.add} />}
         <footer>
           <a href="https://datos.odepa.gob.cl/dataset/precios-consumidor">Datos de ODEPA <ArrowUpRight size={15} /></a>

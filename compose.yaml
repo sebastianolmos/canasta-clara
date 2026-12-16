@@ -27,6 +27,10 @@ services:
       CATALOG_REQUESTS_PER_MINUTE: ${CATALOG_REQUESTS_PER_MINUTE:-90}
       OPTIMIZATION_REQUESTS_PER_MINUTE: ${OPTIMIZATION_REQUESTS_PER_MINUTE:-30}
       BARCODE_REQUESTS_PER_MINUTE: ${BARCODE_REQUESTS_PER_MINUTE:-10}
+      PRICE_REPORT_REQUESTS_PER_MINUTE: ${PRICE_REPORT_REQUESTS_PER_MINUTE:-5}
+      COMMUNITY_PRICES_ENABLED: ${COMMUNITY_PRICES_ENABLED:-true}
+      COMMUNITY_DATABASE_URL: postgresql+psycopg://community_app:local_community@db/postgres
+      COMMUNITY_HMAC_SECRET: ${COMMUNITY_HMAC_SECRET:-local-compose-community-hmac-secret}
     depends_on:
       db:
         condition: service_healthy
@@ -56,6 +60,9 @@ services:
     environment:
       TEST_SAMPLE: "1"
       DATABASE_URL: postgresql+psycopg://reader:local_reader@db/postgres
+      COMMUNITY_PRICES_ENABLED: "true"
+      COMMUNITY_DATABASE_URL: postgresql+psycopg://community_app:local_community@db/postgres
+      COMMUNITY_HMAC_SECRET: local-test-community-hmac-secret
     depends_on:
       db:
         condition: service_healthy

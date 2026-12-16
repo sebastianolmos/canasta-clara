@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { pesos, RateLimitError } from './api'
-import { compare, profiles, type Choice } from './basket'
+import { compare, isFixedLine, profiles, type Choice } from './basket'
 import { snapshot, type useHistory } from './history'
 import type { Line } from './List'
 
@@ -18,7 +18,8 @@ export function Planner(props: Props) {
   const budget = Number(amount)
   const valid = amount !== '' && Number.isInteger(budget) && budget >= 0 && budget <= 100000000
   const balance = budget - props.subtotal
-  const personal = props.lines.every(line => line.price !== undefined)
+  const allFixed = props.lines.every(isFixedLine)
+  const hasCommunityFixed = props.lines.some(line => line.community && line.price === undefined)
   return <div className="planner">
     <label>Presupuesto (CLP)
       <input type="number" inputMode="numeric" min="0" max="100000000" placeholder="Ej. 4300"
@@ -27,13 +28,17 @@ export function Planner(props: Props) {
     {amount && !valid && <small>Ingresa de 0 a 100 millones de pesos enteros.</small>}
     {props.pending ? <p>Completa los precios para calcular el saldo.</p> : <>
       {valid && <p>Lista actual · {balance < 0 ? 'Faltan' : 'Disponible'} <strong>{pesos.format(Math.abs(balance))}</strong></p>}
-      {personal ? <small>Los precios personales son fijos. Puedes empezar la compra directamente.</small> : <>
+      {allFixed ? <small>{hasCommunityFixed
+        ? 'Las referencias colaborativas y los precios personales son fijos. Puedes empezar la compra directamente.'
+        : 'Los precios personales son fijos. Puedes empezar la compra directamente.'}</small> : <>
         <label>Prioridad
           <select value={profile} onChange={e => setProfile(e.target.value as keyof typeof profiles)}>
             {Object.keys(profiles).map(name => <option key={name}>{name}</option>)}
           </select>
         </label>
-        <small>Compara feria libre, supermercado y canales originales. Los precios personales quedan fijos.</small>
+        <small>Compara feria libre, supermercado y canales originales. {hasCommunityFixed
+          ? 'Las referencias colaborativas y los precios personales quedan fijos.'
+          : 'Los precios personales quedan fijos.'}</small>
         {profile === 'Menor huella' && <small>Si faltan factores para comparar, se conserva la referencia original.</small>}
         {profile === 'Equilibrado' && <small>
           {profiles[profile].economy} % economía · {profiles[profile].environment} % ambiente · {profiles[profile].fair} % afinidad por feria.
@@ -104,10 +109,13 @@ function Comparison({ lines, subtotal, save, record, budget, profile, valid }: P
   const savings = total === null ? 0 : subtotal - total
   const impact = (summary: typeof original) => summary.kg_co2e === null ? 'Sin estimación' :
     `${decimal.format(summary.kg_co2e)} kg CO₂e (${summary.covered_lines} de ${lines.length} líneas)`
+  const hasCommunityFixed = lines.some(line => line.community && line.price === undefined)
   return <div className="comparison">
     <strong>Original · {pesos.format(subtotal)}</strong>
     <small>{impact(original)}</small>
-    {fixed > 0 && <small>Incluye {pesos.format(fixed)} en precios personales sin estimación ambiental.</small>}
+    {fixed > 0 && <small>Incluye {pesos.format(fixed)} en {hasCommunityFixed
+      ? 'referencias colaborativas o precios personales'
+      : 'precios personales'} sin estimación ambiental.</small>}
     <div aria-live="polite">
       {draft && <p>Propuesta con tu elección fijada.</p>}
       {!proposal || total === null ? <>

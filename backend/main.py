@@ -5,17 +5,27 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import AnyHttpUrl, Field, PostgresDsn
+from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import create_engine, text
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .catalog import Catalog, Coverage, PriceSeries, coverage, read_catalog, read_price_series
 from .off import Label, lookup
 from .optimizations import Basket, Result, optimize
-from .quotas import Quota, enforce
+from .price_reports import (
+    BarcodePricesOut,
+    PriceReportIn,
+    PriceReportOut,
+    PriceSummaryOut,
+    read_barcode_prices,
+    read_region_price_summary,
+    submit_price_report,
+)
+from .quotas import Quota, client_key, enforce
 
 RequestsPerMinute = Annotated[int, Field(ge=1, le=300)]
+BarcodePath = Annotated[str, Path(pattern=r"^([0-9]{8}|[0-9]{12,14})$")]
 
 
 class Settings(BaseSettings):
@@ -28,29 +38,61 @@ class Settings(BaseSettings):
     catalog_requests_per_minute: RequestsPerMinute = 90
     optimization_requests_per_minute: RequestsPerMinute = 30
     barcode_requests_per_minute: RequestsPerMinute = 10
+    price_report_requests_per_minute: RequestsPerMinute = 5
+    community_prices_enabled: bool = False
+    community_database_url: PostgresDsn | None = None
+    community_hmac_secret: SecretStr | None = None
+
+    @model_validator(mode="after")
+    def validate_community_settings(self) -> "Settings":
+        if self.community_prices_enabled:
+            secret = (
+                self.community_hmac_secret.get_secret_value().strip()
+                if self.community_hmac_secret is not None
+                else ""
+            )
+            if self.community_database_url is None or len(secret) < 16:
+                raise ValueError(
+                    "COMMUNITY_DATABASE_URL and COMMUNITY_HMAC_SECRET (16+ chars) "
+                    "are required when COMMUNITY_PRICES_ENABLED is true."
+                )
+        return self
+
+
+def _build_engine(url: PostgresDsn, *, pool_size: int) -> Engine:
+    return create_engine(
+        str(url),
+        hide_parameters=True,
+        pool_pre_ping=True,
+        pool_size=pool_size,
+        max_overflow=0,
+        pool_timeout=3,
+        connect_args={"connect_timeout": 3},
+    )
 
 
 settings = Settings()
 catalog_quota = Quota(settings.catalog_requests_per_minute)
 optimization_quota = Quota(settings.optimization_requests_per_minute)
 barcode_quota = Quota(settings.barcode_requests_per_minute)
+report_quota = Quota(settings.price_report_requests_per_minute)
 limit_catalog = Depends(enforce(catalog_quota, "consultar el catálogo", render=settings.render))
 limit_optimization = Depends(enforce(
     optimization_quota, "comparar canastas", render=settings.render,
 ))
 limit_barcode = Depends(enforce(barcode_quota, "consultar códigos", render=settings.render))
+limit_price_report = Depends(enforce(
+    report_quota, "registrar precios observados", render=settings.render,
+))
 quota_response = {
     "description": "Límite de solicitudes",
     "headers": {"Retry-After": {"schema": {"type": "integer"}, "description": "Espera en segundos"}},
 }
-engine = create_engine(
-    str(settings.database_url),
-    hide_parameters=True,
-    pool_pre_ping=True,
-    pool_size=4,
-    max_overflow=0,
-    pool_timeout=3,
-    connect_args={"connect_timeout": 3},
+engine = _build_engine(settings.database_url, pool_size=4)
+community_engine = (
+    _build_engine(settings.community_database_url, pool_size=2)
+    if settings.community_database_url is not None
+    else None
 )
 app = FastAPI(title="Canasta Clara")
 app.add_middleware(
@@ -61,9 +103,26 @@ app.add_middleware(
 )
 
 
+def _require_community() -> tuple[Engine, str]:
+    if (
+        not settings.community_prices_enabled
+        or community_engine is None
+        or settings.community_hmac_secret is None
+    ):
+        raise HTTPException(
+            503, "Los precios colaborativos no están habilitados en este servidor."
+        )
+    return community_engine, settings.community_hmac_secret.get_secret_value()
+
+
 @app.exception_handler(SQLAlchemyError)
 def database_error(request: Request, error: SQLAlchemyError):
-    return JSONResponse(status_code=503, content={"detail": "Catálogo no disponible."})
+    path = request.url.path
+    if path == "/api/price-reports" or path.endswith(("/price-summary", "/prices")):
+        detail = "Precios colaborativos no disponibles."
+    else:
+        detail = "Catálogo no disponible."
+    return JSONResponse(status_code=503, content={"detail": detail})
 
 
 @app.get("/api/health", responses={503: {"description": "Catálogo no disponible"}})
@@ -120,11 +179,60 @@ def markets() -> list[Coverage]:
     404: {"description": "Código desconocido"}, 429: quota_response,
     502: {"description": "Proveedor no disponible"}, 504: {"description": "Tiempo agotado"},
 })
-def product(code: Annotated[str, Path(pattern=r"^([0-9]{8}|[0-9]{12,14})$")]) -> Label:
+def product(code: BarcodePath) -> Label:
     label = lookup(code, settings.off_user_agent)
     if label is None:
         raise HTTPException(404, "Código no encontrado en Open Food Facts.")
     return label
+
+
+@app.get("/api/products/{code}/price-summary", dependencies=[limit_catalog], responses={
+    429: quota_response, 503: {"description": "Precios colaborativos no disponibles"},
+})
+def product_price_summary(
+    code: BarcodePath,
+    region_id: Annotated[int, Query(ge=1, le=16)] = 13,
+    presentation: Annotated[str, Query(max_length=80)] = "",
+) -> PriceSummaryOut:
+    db_engine, _ = _require_community()
+    return read_region_price_summary(
+        db_engine,
+        barcode=code,
+        region_id=region_id,
+        presentation=presentation or None,
+    )
+
+
+@app.get("/api/products/{code}/prices", dependencies=[limit_catalog], responses={
+    429: quota_response, 503: {"description": "Precios colaborativos no disponibles"},
+})
+def product_prices(
+    code: BarcodePath,
+    region_id: Annotated[int | None, Query(ge=1, le=16)] = None,
+    presentation: Annotated[str, Query(max_length=80)] = "",
+) -> BarcodePricesOut:
+    db_engine, _ = _require_community()
+    return read_barcode_prices(
+        db_engine,
+        barcode=code,
+        region_id=region_id,
+        presentation=presentation or None,
+    )
+
+
+@app.post("/api/price-reports", status_code=201, dependencies=[limit_price_report], responses={
+    409: {"description": "Aporte duplicado"},
+    429: quota_response,
+    503: {"description": "Precios colaborativos no disponibles"},
+})
+def create_price_report(report: PriceReportIn, request: Request) -> PriceReportOut:
+    db_engine, secret = _require_community()
+    return submit_price_report(
+        db_engine,
+        report,
+        client_ip=client_key(request, settings.render),
+        secret=secret,
+    )
 
 
 @app.post("/api/optimizations", dependencies=[limit_optimization], responses={

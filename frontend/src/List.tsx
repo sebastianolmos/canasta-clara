@@ -13,6 +13,7 @@ export interface Entry {
   price?: number
   code?: string
   source?: Source
+  community?: boolean
 }
 export type Add = (entry: Entry) => void
 export interface Line extends Entry {
@@ -30,6 +31,7 @@ function readList(): Line[] {
   const saved = JSON.parse(localStorage.getItem(key) ?? '[]')
   if (!Array.isArray(saved) || !saved.every(item => item &&
     typeof item.name === 'string' && typeof item.origin === 'string' && typeof item.unit === 'string' &&
+    (item.community === undefined || typeof item.community === 'boolean') &&
     Number.isInteger(item.count) && item.count >= 1 && item.count <= 999 &&
     validPrice(item.reference) && validPrice(item.price))) throw new Error('Lista inválida')
   return saved
@@ -54,6 +56,7 @@ export function useList() {
     const lines = [...state.lines]
     const index = lines.findIndex(line => line.name === entry.name && line.code === entry.code &&
       line.unit === entry.unit && line.origin === entry.origin && line.reference === entry.reference &&
+      !!line.community === !!entry.community &&
       (entry.price === undefined || entry.price === line.price))
     if (index < 0 || lines[index].count === 999) lines.push({ ...entry, count: 1 })
     else lines[index] = { ...lines[index], source: entry.source, checked: false, count: lines[index].count + 1 }
@@ -131,7 +134,11 @@ export function ShoppingList({ lines, save, failed, record }: ReturnType<typeof 
             onClick={() => save(lines.filter((_, j) => j !== i))}><Trash2 size={17} /></button>
         </div>
         <small>{line.unit} · {line.origin}</small>
-        {line.reference && <small>Referencia por presentación · {pesos.format(line.reference)}</small>}
+        {line.reference && <small>
+          {line.community ? 'Referencia colaborativa por presentación' : 'Referencia por presentación'}
+          {' · '}{pesos.format(line.reference)}
+          {line.community && line.price !== undefined && ' (reemplazada por tu precio personal)'}
+        </small>}
         <PriceInput price={line.price} onChange={price => update(i, { price })} />
         {line.source && !line.price && <>
           <label className="check"><input type="checkbox" checked={!!line.locked}

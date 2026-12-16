@@ -93,9 +93,14 @@ function applyOption(line: Line, option: Option) {
     checked: false, swap: false }
 }
 
+export const isFixedLine = (line: Pick<Line, 'price' | 'community'>) =>
+  line.price !== undefined || !!line.community
+export const fixedUnitPrice = (line: Pick<Line, 'price' | 'reference'>) =>
+  line.price ?? line.reference ?? 0
+
 export async function compare(lines: Line[], budget: number, profile: keyof typeof profiles, choice?: Choice) {
-  const fixed = lines.reduce((sum, line) => sum + (line.price ?? 0) * line.count, 0)
-  const publicLines = lines.filter(line => line.price === undefined)
+  const fixed = lines.reduce((sum, line) => sum + (isFixedLine(line) ? fixedUnitPrice(line) * line.count : 0), 0)
+  const publicLines = lines.filter(line => !isFixedLine(line))
   const first = publicLines[0]?.source
   if (!first) throw new Error('Vuelve a agregar las referencias antiguas desde el catálogo.')
   const { region_id, sector, week } = first
@@ -124,7 +129,7 @@ export async function compare(lines: Line[], budget: number, profile: keyof type
   let index = 0
   let individual: { lines: Line[]; options: Option[] } | undefined
   const next = lines.map(line => {
-    if (line.price !== undefined) return line
+    if (isFixedLine(line)) return line
     const original = result.original.lines[index]
     const option = result.proposal?.lines[index]
     const request = requests[index]

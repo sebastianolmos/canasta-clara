@@ -2,6 +2,9 @@
 !scripts/sample.py
 !scripts/load.py
 !scripts/schema.sql
+!scripts/migrate_community.py
+!scripts/community_up.sql
+!scripts/community_down.sql
 !database/init.sh
 !backend/*.py
 !backend/requirements*.txt

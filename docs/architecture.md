@@ -38,6 +38,8 @@ Cada línea guarda una instantánea del producto, presentación, procedencia, ca
 
 Cada referencia agregada usa la región, el sector y la semana de su resultado. Cuando la lista ya tiene una referencia ODEPA sin precio personal, una ficha de otro contexto desactiva su incorporación y ofrece volver a la región, sector y semana de esa referencia. Quitar la referencia o asignarle un precio personal permite usar otro contexto para las cotizaciones ODEPA activas.
 
+Las referencias colaborativas incorporadas desde **Código de barras** guardan `community: true` y su mediana en `reference`, sin `source` de ODEPA. Se distinguen visualmente tanto de ODEPA como del precio personal, permanecen fijas frente al optimizador y se descuentan una sola vez del presupuesto disponible. Si el usuario ingresa un precio personal en esa línea, este reemplaza localmente a la mediana colaborativa sin publicar ningún reporte.
+
 El cliente agrupa solo referencias de una zona y semana, multiplica las presentaciones por la cantidad cotizada y compara feria libre, supermercado y canales originales. El cliente envía los pesos del perfil como `economy`, `environment` y `fair`. Se descarta la respuesta si cambia la entrada o si el importe o la cantidad original difieren de la instantánea. Al aceptar, las líneas públicas se actualizan en orden y se reinician sus marcas y permisos de sustitución. Las líneas personales conservan sus datos.
 
 ## Optimización
@@ -87,9 +89,10 @@ Las cuotas son independientes por dirección IP y operación. Cada solicitud adm
 
 | Variable | Solicitudes por minuto | Operación y criterio |
 |---|---:|---|
-| `CATALOG_REQUESTS_PER_MINUTE` | 90 | `GET /api/catalog`, `GET /api/coverage` y `GET /api/price-series` comparten cuota. La cobertura inicial, los filtros, la búsqueda al escribir y las páginas pueden generar varias lecturas seguidas. |
+| `CATALOG_REQUESTS_PER_MINUTE` | 90 | `GET /api/catalog`, `GET /api/coverage`, `GET /api/price-series`, `GET /api/products/{code}/price-summary` y `GET /api/products/{code}/prices` comparten cuota de lectura en PostgreSQL. |
 | `OPTIMIZATION_REQUESTS_PER_MINUTE` | 30 | `POST /api/optimizations`. Da margen para comparar repetidamente presupuestos y perfiles y limita la frecuencia del cálculo. |
 | `BARCODE_REQUESTS_PER_MINUTE` | 10 | `GET /api/products/{code}`. Cada consulta requiere enviar el formulario. Se aplica también a fichas en caché. |
+| `PRICE_REPORT_REQUESTS_PER_MINUTE` | 5 | `POST /api/price-reports`. Acota el registro voluntario de precios observados por dirección IP. |
 
 Los valores aceptan enteros de 1 a 300. Compose lee las variables del entorno o de `.env`. En Render se pueden ajustar en el entorno del Web Service. Cada operación conserva en memoria hasta 4.096 direcciones por proceso y descarta las entradas vencidas al recibir otra solicitud de esa operación. Al llenarse, una dirección nueva recibe 429 hasta que expire una entrada. El reinicio borra el estado. El contenedor usa un proceso de Uvicorn. Varias réplicas tendrían cuotas independientes, incluida la cuota externa de Open Food Facts.
 
@@ -99,6 +102,15 @@ En local se usa la IP de la conexión. En Render, la variable automática `RENDE
 
 `GET /api/products/{code}` permite 8, 12, 13 o 14 dígitos y consulta [Open Food Facts v3](https://openfoodfacts.github.io/openfoodfacts-server/api/) al enviar el formulario. Se valida el formato sin comprobar el dígito verificador. Las fichas pueden carecer de nombre, marca, cantidad, Nutri-Score o Green-Score. Ninguna ficha recibe precios de ODEPA. Las calificaciones provienen del proveedor y son independientes del factor de emisiones por categoría.
 
-El adaptador usa identificación de aplicación, espera de red de cinco segundos y un máximo compartido de 15 consultas externas por minuto por proceso. Mantiene hasta 256 resultados o ausencias por 15 minutos. Los aciertos en caché consumen solo cuota de la API. Se distinguen código desconocido (404), límite (429), error externo (502) y espera agotada (504). El ingreso manual sigue disponible.
+El adaptador usa identificación de aplicación, espera de red de cinco segundos y un máximo compartido de 15 consultas externas por minuto por proceso. Mantiene hasta 256 resultados o ausencias por 15 minutos. Los aciertos en caché consumen solo cuota de la API. Se distinguen código desconocido (404), límite (429), error externo (502) y espera agotada (504). El ingreso manual y la consulta colaborativa local siguen disponibles ante fallos del proveedor externo.
 
 Validar cantidades, presupuesto, tamaños de entrada y procedencia de precios. Acotar solicitudes externas y trabajo del optimizador. Devolver errores accionables y distinguir una canasta inviable de una caída del servicio.
+
+## Precios colaborativos
+
+Los aportes voluntarios de precios por código de barras residen en el esquema independiente `community` (`community.price_reports`), administrado con `scripts/migrate_community.py` (`up`, `down` y `purge`). La creación o reversión de `community` deja intactos `catalog` y el rol `reader`.
+
+- **Separación de permisos.** `reader` (`DATABASE_URL`) conserva acceso exclusivo de lectura sobre `catalog` y ningún permiso sobre `community`. El rol dedicado `community_app` (`COMMUNITY_DATABASE_URL`, `statement_timeout = 5s`) solo posee `USAGE` en `community`, `SELECT, INSERT` sobre `community.price_reports` y `USAGE` en su secuencia, sin `UPDATE`, `DELETE`, `TRUNCATE` ni visibilidad sobre `catalog`.
+- **Activación explícita.** `COMMUNITY_PRICES_ENABLED` es `false` por defecto en la configuración de la API (y `true` en Compose local). Habilitarlo exige configurar `COMMUNITY_DATABASE_URL` y `COMMUNITY_HMAC_SECRET` (mínimo 16 caracteres). Cuando está deshabilitado, las rutas colaborativas devuelven HTTP 503 y el resto de la aplicación opera sin cambios.
+- **Identidad, privacidad y retención.** La aplicación no tiene cuentas de usuario ni asume que cada navegador o pestaña equivale a una persona. El servidor deriva `reporter_hash` mediante `HMAC-SHA256(COMMUNITY_HMAC_SECRET, origen)` sobre la IPv4 normalizada o el prefijo IPv6 `/64`. No se almacenan direcciones IP ni identificadores en el navegador: distintas sesiones o navegadores detrás de una misma conexión comparten un único origen seudónimo, y la interfaz declara expresamente que el conteo corresponde a orígenes de red distintos. Los precios personales de **Mi lista** nunca generan envíos; `POST /api/price-reports` requiere acción separada y `consent: true`. La ventana activa es de 30 días y los registros con más de 90 días pueden purgarse administrativamente (`migrate_community.py purge`).
+- **Validación y lecturas agregadas.** `POST /api/price-reports` valida código de 8, 12, 13 o 14 dígitos, fecha observada entre hoy y hace 30 días, precio entero minorista (`50` a `500.000` CLP), relación plausible con masa o volumen, ausencia de desvío extremo (`> 20×` o `< 0,1×`) respecto de una mediana vigente y unicidad diaria por origen, producto, formato normalizado, región, comuna y tienda (`409` en reintentos duplicados). `GET /api/products/{code}/price-summary` y `GET /api/products/{code}/prices` excluyen filas `rejected` y vencidas, toman solo el reporte más reciente por `reporter_hash` en cada grupo y publican mediana y rango central únicamente desde cinco orígenes distintos; las tiendas o comunas con menos de cinco orígenes no se exponen.
