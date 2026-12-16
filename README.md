@@ -118,7 +118,7 @@ El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muest
 
 Después de `npm run build`, ejecuta `npm run test:pwa` desde `frontend` con Chrome instalado. La prueba levanta su propio sitio local, simula la API y comprueba la recarga offline, la reconexión y el paso a una segunda versión. Para volver al servidor Vite en el mismo origen tras probar la PWA, usa otro perfil de navegador o pulsa **Unregister** en **Application → Service Workers** y recarga. La baja del service worker conserva el almacenamiento de la lista.
 
-GitHub Actions construye las imágenes, verifica HTTP, ejecuta las pruebas y repite la comprobación de datos después de recrear los contenedores. El flujo usa PostgreSQL local con la muestra y funciona sin secretos de producción. Consulta la [configuración de Render](docs/architecture.md#despliegue-en-render) para conectar el histórico.
+GitHub Actions construye las imágenes, verifica HTTP y ejecuta las pruebas de Python antes y después de recrear los contenedores con el mismo volumen. Los casos que registran aportes usan códigos de prueba nuevos en cada ejecución para aislarlos de los datos que dejó la pasada anterior. El flujo usa PostgreSQL local con la muestra y funciona sin secretos de producción. Consulta la [configuración de Render](docs/architecture.md#despliegue-en-render) para conectar el histórico.
 
 ## Decisiones y alcance
 

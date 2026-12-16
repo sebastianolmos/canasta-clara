@@ -1,6 +1,7 @@
 import os
 from collections import OrderedDict
 from datetime import timedelta
+from secrets import randbelow
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,6 +28,12 @@ def api(monkeypatch):
     ):
         monkeypatch.setattr(quota, "_clients", OrderedDict())
     return main
+
+
+@pytest.fixture
+def barcode():
+    # CI runs this suite again against the same PostgreSQL volume.
+    return f"99{randbelow(10**12):012d}"
 
 
 def test_default_disabled_and_secret_validation(api, monkeypatch):
@@ -127,8 +134,7 @@ def test_permission_isolation_constraints_and_indexes(api):
                 )
 
 
-def test_voluntary_report_duplicates_validation_and_write_quota(api, monkeypatch):
-    barcode = "7800000000202"
+def test_voluntary_report_duplicates_validation_and_write_quota(api, barcode, monkeypatch):
     today = today_chile()
     client_a = TestClient(api.app, headers={"Origin": "http://localhost:5173"}, client=("198.51.100.10", 2000))
     client_b = TestClient(api.app, client=("198.51.100.11", 2000))
@@ -207,8 +213,7 @@ def test_voluntary_report_duplicates_validation_and_write_quota(api, monkeypatch
     }).status_code == 201
 
 
-def test_median_summary_and_prices_endpoints(api):
-    barcode = "7800000000303"
+def test_median_summary_and_prices_endpoints(api, barcode):
     today = today_chile()
     prices = [1890, 1990, 1990, 2000, 2090, 2190, 15000]
     presentations = ["200 g", "200g", "200 gr", "0,2 kg", "200 gramos", "200 g", "200 g"]
