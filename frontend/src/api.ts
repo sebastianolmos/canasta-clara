@@ -10,6 +10,8 @@ export interface Quote {
 
 export interface Product {
   id: number
+  region_id: number
+  sector: string
   description: string
   category: string
   unit: string
@@ -74,6 +76,10 @@ export const regions = [
 ]
 
 export const initial = { region_id: sample.region_id, sector: sample.sector, week: sample.week_start }
+export type Zone = typeof initial
+export const sameZone = (a: Zone, b: Zone) =>
+  a.region_id === b.region_id && a.sector === b.sector && a.week === b.week
+
 export const sampleCoverage = sample.markets.map(({ channel }) => ({
   region_id: sample.region_id, sector: sample.sector, weeks: [sample.week_start], channel,
 }))
@@ -89,6 +95,7 @@ export function samplePage(q: string, channel: string, page: number): Catalog {
     total: items.length,
     items: items.slice((page - 1) * pageSize, page * pageSize).map(item => ({
       ...item, id: Number(item.id), amount: Number(item.amount), pack: Number(item.pack),
+      region_id: initial.region_id, sector: initial.sector,
       kg_co2e_per_kg: item.kg_co2e_per_kg ? Number(item.kg_co2e_per_kg) : null,
       quotes: Object.entries(item.prices).flatMap(([name, mean_clp]) => {
         if (channel && channel !== name) return []

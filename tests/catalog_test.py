@@ -2,12 +2,15 @@ import io
 import json
 import os
 from collections import OrderedDict
+from datetime import date
+from unittest.mock import Mock
 from urllib.error import HTTPError
 
 import pytest
 from fastapi.testclient import TestClient
 
 from backend import off
+from backend.catalog import read_catalog
 CODE = "7800159081409"
 
 
@@ -44,6 +47,37 @@ def test_search_and_coverage(client):
     assert [quote["mean_clp"] for quote in potato["quotes"]] == [1100, 2153]
     for quote in potato["quotes"]:
         assert quote["low"] <= quote["mean_clp"] <= quote["high"]
+
+    combined = client.get("/api/catalog", params={"region_id": 0, "q": "papa asterix"}).json()
+    assert combined["region"] is None and combined["sector"] is None
+    assert combined["total"] == 1 and combined["items"] == [potato]
+    assert (potato["region_id"], potato["sector"]) == (13, "Centro")
+
+
+def test_all_regions_keep_quotes_separate_before_paging():
+    connection = Mock()
+    week = date(2026, 12, 7)
+    product = dict(id=7, description="Papa|Asterix|Primera", category="Tubérculos",
+                   unit="$/kilo", measure="g", amount=1000, pack=0, kg_co2e_per_kg=None,
+                   week_end=date(2026, 12, 11), low=900, high=2500)
+    connection.execute.return_value.mappings.return_value = [
+        dict(product, region_id=region_id, region=region, sector=sector, channel=channel, mean_clp=mean)
+        for region_id, region, sector, channel, mean in [
+            (4, "Coquimbo", "Coquimbo", "Supermercado", 1900),
+            (4, "Coquimbo", "La Serena", "Feria libre", 1500),
+            (4, "Coquimbo", "La Serena", "Supermercado", 2200),
+            (13, "Metropolitana", "Centro", "Feria libre", 1100),
+            (13, "Metropolitana", "Centro", "Supermercado", 2153),
+            (13, "Metropolitana", "Norte", "Feria libre", 1300),
+        ]
+    ]
+    for page, expected in [(1, (4, "La Serena", 1500, 2200)), (2, (13, "Centro", 1100, 2153))]:
+        result = read_catalog(connection, 0, "Centro", week, "", "asterix papa", page, 1)
+        assert result.total == 2
+        item, = result.items
+        assert (item.region_id, item.sector, item.feria_clp, item.supermercado_clp) == expected
+    assert read_catalog(connection, 0, "Centro", week, "", "asterix papa", 3, 1).items == []
+    assert read_catalog(connection, 0, "Centro", week, "", "limón", 1, 1).total == 0
 
 
 @pytest.fixture(autouse=True)

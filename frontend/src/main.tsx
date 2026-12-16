@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ShoppingBasket, ListChecks } from 'lucide-react'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
-import { get, initial, RateLimitError, regions, sampleCoverage, type Coverage } from './api'
+import { get, initial, RateLimitError, regions, sampleCoverage, type Coverage, type Zone } from './api'
 import { PriceTable } from './PriceTable'
 import { Barcode, Manual } from './Personal'
 import { ShoppingList, useList } from './List'
@@ -34,10 +34,13 @@ function Help() {
 function App() {
   const list = useList()
   const [region, setRegion] = useState(initial.region_id)
+  const [allRegions, setAllRegions] = useState(false)
+  const [target, setTarget] = useState<{ zone?: Zone; revision: number }>({ revision: 0 })
   const [tab, setTab] = useState('Catálogo')
   const [markets, setMarkets] = useState<Coverage[]>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const regionSelect = useRef<HTMLSelectElement>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -58,6 +61,15 @@ function App() {
   }, [attempt])
 
   const count = list.lines.reduce((n, item) => n + item.count, 0)
+  const catalogRegion = allRegions ? 0 : region
+  const context = list.lines.find(line => line.source && line.price === undefined)?.source
+
+  function returnToContext(zone: Zone) {
+    setRegion(zone.region_id)
+    setAllRegions(false)
+    setTarget(prev => ({ zone, revision: prev.revision + 1 }))
+    regionSelect.current?.focus()
+  }
   return <>
     <header>
       <div className="brand"><ShoppingBasket size={34} />Canasta Clara</div>
@@ -73,7 +85,13 @@ function App() {
             setAttempt(attempt + 1); setError('')
           }}>Reintentar</button></> : 'Conectando al catálogo… Puedes editar tu lista.'}</div>}
         <label>Región
-          <select value={region} onChange={e => setRegion(Number(e.target.value))}>
+          <select ref={regionSelect} value={tab === 'Catálogo' ? catalogRegion : region} onChange={e => {
+            const selected = Number(e.target.value)
+            setAllRegions(selected === 0)
+            if (selected) setRegion(selected)
+            setTarget(prev => ({ revision: prev.revision + 1 }))
+          }}>
+            {tab === 'Catálogo' && <option value={0}>Todas las regiones</option>}
             {regions.map((name, id) => name && <option key={name} value={id}>{name}</option>)}
           </select>
         </label>
@@ -82,8 +100,9 @@ function App() {
             <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>{value}</button>)}
         </nav>
         {tab === 'Catálogo' ?
-          <PriceTable key={region} markets={(markets ?? sampleCoverage).filter(m => m.region_id === region)}
-            online={!!markets} add={list.add} /> :
+          <PriceTable key={target.revision} region={catalogRegion} target={target.zone}
+            markets={(markets ?? sampleCoverage).filter(m => allRegions || m.region_id === region)}
+            online={!!markets} add={list.add} context={context} back={returnToContext} /> :
           tab === 'Código de barras' ? <Barcode region={regions[region]} add={list.add} /> :
             <Manual region={regions[region]} add={list.add} />}
         <footer>

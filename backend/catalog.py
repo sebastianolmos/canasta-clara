@@ -22,6 +22,9 @@ class Quote(BaseModel):
 
 class Product(BaseModel):
     id: int
+    region_id: int
+    region: str
+    sector: str
     description: str
     category: str
     unit: str
@@ -37,7 +40,7 @@ class Product(BaseModel):
 class Catalog(BaseModel):
     source: str = "ODEPA"
     region: str | None
-    sector: str
+    sector: str | None
     week_start: date
     week_end: date | None
     total: int
@@ -63,14 +66,15 @@ def coverage(connection: Connection) -> list[Coverage]:
     return [Coverage.model_validate(row) for row in connection.execute(query).mappings()]
 
 
-QUERY = text("""
-    SELECT m.region, p.id, p.description, p.category, p.unit, p.measure, p.amount,
+QUOTES = """
+    SELECT m.region_id, m.region, m.sector, p.id, p.description, p.category, p.unit, p.measure, p.amount,
            p.pack, p.kg_co2e_per_kg, m.channel, r.low, r.high, r.mean_clp, r.week_end
 """ + FROM_PRICES + """
-    AND m.region_id = :region_id AND m.sector = :sector AND r.week_start = :week
-    AND m.channel = ANY(:channels)
-    ORDER BY p.category, p.description, p.id, m.channel
-""")
+    AND r.week_start = :week AND m.channel = ANY(:channels)
+"""
+ORDER = "ORDER BY m.region_id, m.sector, p.category, p.description, p.id, m.channel"
+QUERY = text(QUOTES + "AND m.region_id = :region_id AND m.sector = :sector\n" + ORDER)
+ALL_QUOTES = text(QUOTES + ORDER)
 
 
 def normalize(value: str) -> str:
@@ -81,32 +85,35 @@ def normalize(value: str) -> str:
 def read_catalog(connection: Connection, region_id: int, sector: str, week: date,
                  channel: str, q: str, page: int, size: int) -> Catalog:
     channels = [channel] if channel else ["Feria libre", "Supermercado"]
-    rows = connection.execute(QUERY, {
-        "region_id": region_id, "sector": sector, "week": week, "channels": channels,
-    }).mappings()
-    # One sector and week contain at most a few hundred presentations.
-    groups: dict[int, list[Quote]] = {}
+    all_regions = region_id == 0
+    params = {"week": week, "channels": channels}
+    if not all_regions:
+        params.update(region_id=region_id, sector=sector)
+    rows = connection.execute(ALL_QUOTES if all_regions else QUERY, params).mappings()
+    groups: dict[tuple[int, str, int], list[Quote]] = {}
     products = {}
     region = None
     ends = set()
     words = normalize(q).split()
     for row in rows:
-        region = row.region
-        ends.add(row.week_end)
-        name = normalize(row.description)
+        if not all_regions:
+            region = row["region"]
+        ends.add(row["week_end"])
+        name = normalize(row["description"])
         if all(word in name for word in words):
-            products[row.id] = row
-            groups.setdefault(row.id, []).append(Quote.model_validate(row))
+            key = (row["region_id"], row["sector"], row["id"])
+            products[key] = row
+            groups.setdefault(key, []).append(Quote.model_validate(row))
 
     items = []
-    for pid, quotes in groups.items():
+    for key, quotes in groups.items():
         if len(quotes) != len(channels) or len({quote.week_end for quote in quotes}) != 1:
             continue
         prices = {quote.channel: quote.mean_clp for quote in quotes}
-        items.append(Product(**products[pid], quotes=quotes,
+        items.append(Product(**products[key], quotes=quotes,
                              feria_clp=prices.get("Feria libre"),
                              supermercado_clp=prices.get("Supermercado")))
     offset = (page - 1) * size
-    return Catalog(region=region, sector=sector, week_start=week,
+    return Catalog(region=region, sector=None if all_regions else sector, week_start=week,
                    week_end=next(iter(ends)) if len(ends) == 1 else None,
                    total=len(items), items=items[offset:offset + size])

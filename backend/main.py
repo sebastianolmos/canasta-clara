@@ -77,8 +77,8 @@ def health() -> dict[str, str]:
     429: quota_response, 503: {"description": "Catálogo no disponible"},
 })
 def catalog(
-    region_id: Annotated[int, Query(ge=1, le=16)] = 13,
-    sector: Annotated[str, Query(min_length=1, max_length=100)] = "Centro",
+    region_id: Annotated[int, Query(ge=0, le=16, description="0 consulta todas las regiones")] = 13,
+    sector: Annotated[str, Query(min_length=1, max_length=100, description="Se aplica a una región concreta")] = "Centro",
     week: date = date(2026, 12, 7),
     channel: Annotated[str, Query(max_length=50)] = "",
     q: Annotated[str, Query(max_length=80)] = "",

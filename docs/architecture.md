@@ -16,7 +16,9 @@ El índice principal comienza con mercado y semana para recuperar candidatos ant
 
 `GET /api/catalog` acepta `region_id`, `sector`, `week`, `channel`, `q`, `page` y `size`. Por defecto compara feria libre y supermercado de RM Centro en la semana del 7 de diciembre de 2026. Solo empareja observaciones de la misma presentación y fechas. Seleccionar un canal permite ver también los productos sin par. Las cotizaciones incluyen mínimos, máximos y promedios en CLP. Sin coincidencias se devuelve una lista vacía.
 
-SQLAlchemy limita primero por mercado y semana. Con 429 presentaciones en el histórico completo, la búsqueda por palabras sin tildes y la paginación se resuelven en Python sobre ese corte. La API devuelve 50 elementos por defecto y hasta 100 por página. La interfaz solicita 10. FastAPI valida las respuestas con Pydantic y publica el contrato en `/openapi.json`.
+`region_id=0` consulta todas las regiones con datos en la semana indicada e ignora `sector`. En ese modo, `region` y `sector` de la respuesta general son nulos. Cada fila conserva `region_id`, `region` y `sector`. Una presentación puede repetirse en varias zonas con sus propias cotizaciones. Feria y supermercado se emparejan solo dentro de la misma zona y con las mismas fechas. La búsqueda y la paginación operan sobre las filas de zona y presentación, ordenadas por región, sector, categoría, descripción e identificador.
+
+SQLAlchemy limita primero por semana y canal, y también por mercado si se consulta una zona concreta. La búsqueda por palabras sin tildes y la paginación se resuelven en Python sobre ese corte. La API devuelve 50 elementos por defecto y hasta 100 por página. La interfaz solicita 10. FastAPI valida las respuestas con Pydantic y publica el contrato en `/openapi.json`.
 
 `GET /api/health` comprueba la lectura de al menos un precio. Los fallos de acceso a PostgreSQL producen HTTP 503 sin exponer la cadena de conexión. El navegador limita la espera a doce segundos por solicitud y reintenta la conexión inicial.
 
@@ -24,9 +26,11 @@ Compose arranca PostgreSQL 17 con un volumen persistente y monta los datos en mo
 
 ## Lista local
 
-Vite incluye `data/sample.json` desde la raíz del repositorio. La muestra se identifica como RM Centro y solo se presenta para su semana y canales. Cambiar a otra zona sin cobertura mantiene disponible el ingreso personal. La conexión sustituye los resultados de búsqueda y conserva la lista.
+Vite incluye `data/sample.json` desde la raíz del repositorio. La muestra se identifica como RM Centro y solo se presenta para su semana y canales, incluso al explorar **Todas las regiones**. En esa vista el sector queda en **Todos los sectores** y el catálogo conectado indica cuántas regiones tienen observaciones en la semana. Código de barras e ingreso manual conservan la última región concreta seleccionada. La conexión sustituye los resultados de búsqueda y conserva la lista.
 
 Cada línea guarda una instantánea del producto, presentación, procedencia, cantidad, bloqueo, permiso de cambio y marca de compra en `localStorage` bajo `canasta-clara.lista.v1`. El precio personal en CLP prevalece hasta borrarlo. El subtotal suma únicamente presentaciones con precio y señala las pendientes. Los filtros no recalculan la lista. El presupuesto, la prioridad y la propuesta son temporales.
+
+Cada referencia agregada usa la región, el sector y la semana de su resultado. Cuando la lista ya tiene una referencia ODEPA sin precio personal, una ficha de otro contexto desactiva su incorporación y ofrece volver a la región, sector y semana de esa referencia. Quitar la referencia o asignarle un precio personal permite usar otro contexto para las cotizaciones ODEPA activas.
 
 El cliente agrupa solo referencias de una zona y semana, multiplica las presentaciones por la cantidad cotizada y compara feria libre, supermercado y canales originales. El cliente envía los pesos del perfil como `economy`, `environment` y `fair`. Se descarta la respuesta si cambia la entrada o si el importe o la cantidad original difieren de la instantánea. Al aceptar, las líneas públicas se actualizan en orden y se reinician sus marcas y permisos de sustitución. Las líneas personales conservan sus datos.
 

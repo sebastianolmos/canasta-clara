@@ -21,11 +21,20 @@ try {
   await page.route('**/api/coverage', route => route.abort())
   await page.goto(process.env.E2E_URL || 'http://localhost:5173')
   await page.getByText(/Muestra local/).waitFor()
-  await page.getByLabel('Buscar alimento').fill('papa')
-  await page.locator('.product').click()
+  const region = page.getByLabel('Región')
+  assert.equal(await region.inputValue(), '13')
+  await region.selectOption({ label: 'Todas las regiones' })
+  assert.ok(await page.getByLabel('Sector').isDisabled())
+  await page.getByText(/Muestra local · RM Centro/).waitFor()
+  await page.getByLabel('Buscar alimento').fill('papa asterix')
+  await page.locator('.product').getByText('Metropolitana de Santiago · Centro', { exact: true }).click()
   await button('Agregar de Feria libre').click()
   await button('Sumar una presentación').click()
   await inList('$2.200')
+  const { region_id, sector, week } = JSON.parse(await savedList())[0].source
+  assert.deepEqual([region_id, sector, week], [13, 'Centro', '2026-12-07'])
+  await region.selectOption('13')
+  assert.ok(await page.getByLabel('Sector').isEnabled())
   await button('Reintentar').waitFor({ timeout: 30000 })
   await inList('$2.200')
   await page.unroute('**/api/coverage')
@@ -42,6 +51,15 @@ try {
   await inList('$2.500')
   await page.getByText(/Muestra local/).waitFor({ state: 'hidden' })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360)
+  await region.selectOption('0')
+  await page.getByText('Cobertura ODEPA de esta semana · 1 región con observaciones').waitFor()
+  const nationwide = page.waitForResponse(response => response.ok() &&
+    new URL(response.url()).searchParams.get('region_id') === '0' &&
+    new URL(response.url()).searchParams.get('q') === 'papa asterix')
+  await page.getByLabel('Buscar alimento').fill('papa asterix')
+  assert.equal((await (await nationwide).json()).total, 1)
+  await page.locator('.product').getByText('Metropolitana de Santiago · Centro', { exact: true }).waitFor()
+  await region.selectOption('13')
 
   await page.route('**/api/catalog?*', quota('Demasiadas solicitudes para consultar el catálogo.'), { times: 1 })
   const beforeSearch = await savedList()
@@ -230,6 +248,24 @@ try {
     await list.getByText(/Mínimo .*Faltan/).waitFor()
     console.log('Compra, ranking y aceptación individual verificados a', width)
   }
+
+  // A list stored before the context check could already contain mixed references.
+  await page.evaluate(key => {
+    const lines = JSON.parse(localStorage.getItem(key))
+    lines[1].source.week = '2026-11-30'
+    localStorage.setItem(key, JSON.stringify(lines))
+  }, storageKey)
+  const mixedList = await savedList()
+  await page.reload()
+  let comparisonRequests = 0
+  page.on('request', request => {
+    if (request.url().endsWith('/api/optimizations')) comparisonRequests++
+  })
+  await list.getByLabel('Presupuesto').fill('4300')
+  await button('Comparar canastas').click()
+  await list.getByText('Usa referencias de la misma región, sector y semana o asigna precios personales.').waitFor()
+  assert.equal(comparisonRequests, 0)
+  assert.equal(await savedList(), mixedList)
 } finally {
   await browser.close()
 }

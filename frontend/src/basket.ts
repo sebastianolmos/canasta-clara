@@ -1,10 +1,7 @@
-import { initial, regions, responseError, samplePage, type Product, type Quote } from './api'
+import { initial, regions, responseError, sameZone, samplePage, type Product, type Quote, type Zone } from './api'
 import type { Line } from './List'
 
-export interface Source {
-  region_id: number
-  sector: string
-  week: string
+export interface Source extends Zone {
   channel: string
   description: string
   unit: string
@@ -20,16 +17,16 @@ export function entry(source: Source, reference: number) {
   }
 }
 
-export function catalogEntry(zone: typeof initial, product: Product, quote: Quote) {
-  const { description, unit, measure, amount } = product
-  return entry({ ...zone, description, unit, measure, amount, channel: quote.channel }, quote.mean_clp)
+export function catalogEntry(week: string, product: Product, quote: Quote) {
+  const { region_id, sector, description, unit, measure, amount } = product
+  return entry({ region_id, sector, week, description, unit, measure, amount, channel: quote.channel }, quote.mean_clp)
 }
 
 export function example(): Line[] {
   return ['Papa Asterix Primera', 'Tomate Larga vida Primera', 'Manzana Fuji royal Primera']
     .map(query => {
       const product = samplePage(query, 'Supermercado', 1).items[0]
-      return { ...catalogEntry(initial, product, product.quotes[0]), count: 1 }
+      return { ...catalogEntry(initial.week, product, product.quotes[0]), count: 1 }
     })
 }
 
@@ -105,7 +102,7 @@ export async function compare(lines: Line[], budget: number, profile: keyof type
   const channels = new Set(['Feria libre', 'Supermercado'])
   const requests = publicLines.map(line => {
     const source = line.source
-    if (!source || source.region_id !== region_id || source.sector !== sector || source.week !== week)
+    if (!source || !sameZone(source, first))
       throw new Error('Usa referencias de la misma región, sector y semana o asigna precios personales.')
     const { description, unit, measure, channel, amount } = source
     channels.add(channel)
