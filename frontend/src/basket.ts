@@ -46,12 +46,28 @@ export const profiles = {
   'Equilibrado': { economy: 50, environment: 30, fair: 20 },
 }
 
-interface Option {
+export interface Option {
   description: string
   channel: string
   purchased: number
   cost: number
   impact: string | null
+  score: number
+}
+
+export interface Choice {
+  line: number
+  description: string
+  channel: string
+}
+
+interface RankedOption {
+  option: Option
+  reasons: string[]
+  delta_clp: number
+  delta_kg_co2e: string | null
+  balance_if_only_change_clp: number
+  minimum_with_option_clp: number
 }
 
 interface Summary {
@@ -69,9 +85,18 @@ interface Result {
   avoided_kg_co2e: number | null
   comparable_lines: number
   environment_unavailable: number[]
+  alternatives: RankedOption[][]
 }
 
-export async function compare(lines: Line[], budget: number, profile: keyof typeof profiles) {
+function applyOption(line: Line, option: Option) {
+  const { description, channel } = option
+  if (option.purchased !== line.source!.amount * line.count || option.cost % line.count !== 0)
+    throw new Error(`La presentación de ${line.name} cambió. Vuelve a agregarla desde el catálogo.`)
+  return { ...line, ...entry({ ...line.source!, description, channel }, option.cost / line.count),
+    checked: false, swap: false }
+}
+
+export async function compare(lines: Line[], budget: number, profile: keyof typeof profiles, choice?: Choice) {
   const fixed = lines.reduce((sum, line) => sum + (line.price ?? 0) * line.count, 0)
   const publicLines = lines.filter(line => line.price === undefined)
   const first = publicLines[0]?.source
@@ -94,24 +119,30 @@ export async function compare(lines: Line[], budget: number, profile: keyof type
   const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/optimizations`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(12000),
     body: JSON.stringify({ region_id, sector, week, channels: [...channels],
-      budget_clp: Math.max(0, budget - fixed), ...profiles[profile], lines: requests }),
+      budget_clp: Math.max(0, budget - fixed), ...profiles[profile], lines: requests, choice }),
   })
   if (!response.ok)
     throw await responseError(response, 'No se pudo comparar. Intenta nuevamente.')
   const result: Result = await response.json()
   let index = 0
+  let individual: Line[] | undefined
   const next = lines.map(line => {
     if (line.price !== undefined) return line
     const original = result.original.lines[index]
     const option = result.proposal?.lines[index]
-    const request = requests[index++]
-    if (original.cost !== line.reference! * line.count || original.purchased !== request.quantity ||
-        (option && (option.purchased !== request.quantity || option.cost % line.count !== 0)))
+    const request = requests[index]
+    if (original.description !== request.description || original.channel !== request.channel ||
+        original.cost !== line.reference! * line.count || original.purchased !== request.quantity)
       throw new Error(`La referencia de ${line.name} cambió. Vuelve a agregarla desde el catálogo.`)
-    if (!option) return line
-    const { description, channel } = option
-    return { ...line, ...entry({ ...line.source!, description, channel }, option.cost / line.count),
-      checked: false, swap: false }
+    index++
+    return option ? applyOption(line, option) : line
   })
-  return { ...result, fixed, next }
+  if (choice) {
+    const selected = result.alternatives[choice.line - 1].find(({ option }) =>
+      option.description === choice.description && option.channel === choice.channel)!
+    const previous = publicLines[choice.line - 1]
+    const changed = applyOption(previous, selected.option)
+    individual = lines.map(line => line === previous ? changed : line)
+  }
+  return { ...result, fixed, next, individual }
 }

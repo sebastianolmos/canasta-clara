@@ -4,7 +4,7 @@ from random import Random
 
 import pytest
 
-from backend.optimizer import ComplexityLimit, Option, choose, quote, score_group
+from backend.optimizer import ComplexityLimit, Option, choose, quote, rank_group, score_group
 
 
 def option(cost, score=0):
@@ -37,6 +37,16 @@ def test_greedy_and_ties():
     a, b, c = option(3), option(2), option(2)
     assert choose([[a, b, c]], 3)[1][0] is b
     assert choose([[c, b]], 2)[1][0] is c
+
+
+def test_local_rank_prefers_score_then_cost_and_keeps_tie_order():
+    original = option(3, 5)
+    cheaper = option(2, 5)
+    tied = option(3, 5)
+    economical = option(1, 4)
+    ordered = rank_group([original, economical, cheaper, tied])
+    assert ordered[0] is cheaper and ordered[1] is original
+    assert ordered[2] is tied and ordered[3] is economical
 
 
 def test_exhaustive():

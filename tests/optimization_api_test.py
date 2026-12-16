@@ -1,4 +1,5 @@
 import os
+from collections import OrderedDict
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,9 +9,12 @@ URL = "/api/optimizations"
 
 
 @pytest.fixture
-def client():
-    from backend.main import app
-    return TestClient(app)
+def client(monkeypatch):
+    from backend.main import app, optimization_quota
+
+    monkeypatch.setattr(optimization_quota, "_clients", OrderedDict())
+    with TestClient(app, client=("192.0.2.20", 1024)) as test_client:
+        yield test_client
 
 
 @pytest.fixture
@@ -76,6 +80,63 @@ def test_no_factor(client, basket):
     assert data["environment_unavailable"] == [1]
     assert data["proposal"] == data["original"]
     assert data["avoided_kg_co2e"] is None and data["proposal"]["kg_co2e"] is None
+    garlic, = data["alternatives"][0]
+    assert garlic["delta_kg_co2e"] is None
+    assert "falta de factores ambientales" in garlic["reasons"][0]
+
+
+def test_rank_and_budget_effect(client, basket):
+    basket["budget_clp"] = 4100
+    data = client.post(URL, json=basket).json()
+    apple = data["alternatives"][2][0]
+    assert apple["option"]["description"] == "Manzana|Fuji royal|Primera"
+    assert apple["option"]["channel"] == "Feria libre"
+    assert apple["reasons"] == ["Menor huella estimada de la línea."]
+    assert apple["delta_clp"] == -897
+    assert float(apple["delta_kg_co2e"]) == 0
+    assert apple["balance_if_only_change_clp"] == 4100 - (6779 - 897)
+    assert apple["minimum_with_option_clp"] == 4250
+    assert data["proposal"]["lines"][2]["description"].startswith("Plátano|")
+
+    basket["budget_clp"] = 4000
+    data = client.post(URL, json=basket).json()
+    assert data["proposal"] is None and data["shortfall_clp"] == 50
+    assert len(data["alternatives"][2]) == 4
+
+
+def test_choice_recalculates_with_original_and_rank_intact(client, basket):
+    basket["budget_clp"] = 4100
+    before = client.post(URL, json=basket).json()
+    basket["choice"] = dict(line=3, description="Manzana|Fuji royal|Primera", channel="Feria libre")
+    data = client.post(URL, json=basket).json()
+    assert data["original"] == before["original"] and data["alternatives"] == before["alternatives"]
+    assert data["proposal"] is None and data["minimum_clp"] == 4250 and data["shortfall_clp"] == 150
+
+    basket["budget_clp"] = 4300
+    basket["choice"]["description"] = "Plátano|Sin especificar|Primera"
+    data = client.post(URL, json=basket).json()
+    assert data["original"]["total_clp"] == 6779
+    assert data["proposal"]["total_clp"] == 4050
+    assert data["proposal"]["lines"][2]["description"] == basket["choice"]["description"]
+    assert data["avoided_kg_co2e"] == -0.43
+
+
+def test_rank_and_choice_respect_line_permissions(client, basket):
+    apple = basket["lines"][2]
+    apple["allow_fruit_swap"] = False
+    data = client.post(URL, json=basket).json()
+    assert all(o["option"]["description"] == apple["description"] for o in data["alternatives"][2])
+    choice = dict(line=3, description="Plátano|Sin especificar|Primera", channel="Feria libre")
+    assert client.post(URL, json={**basket, "choice": choice}).status_code == 422
+
+    apple.update(locked=True, allow_fruit_swap=True)
+    data = client.post(URL, json=basket).json()
+    locked, = data["alternatives"][2]
+    assert locked["option"] == data["original"]["lines"][2]
+    assert locked["reasons"] == ["Producto y canal fijados en tu lista."]
+    choice["description"] = apple["description"]
+    assert client.post(URL, json={**basket, "choice": choice}).status_code == 422
+    assert client.post(URL, json={**basket, "choice": {**choice, "line": 4}}).status_code == 422
 
 
 @pytest.mark.parametrize("weights,total,fruit,score", [

@@ -45,6 +45,11 @@ def score_group(options: list[Option], weights: tuple[int, int, int]) -> list[Op
     return scored
 
 
+def rank_group(group: list[Option]) -> list[Option]:
+    # Stable sorting keeps the original first in exact ties, then catalog order.
+    return sorted(group, key=lambda option: (-option.score, option.cost))
+
+
 class ComplexityLimit(ValueError):
     pass
 

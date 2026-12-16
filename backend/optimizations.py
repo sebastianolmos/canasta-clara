@@ -1,11 +1,12 @@
 from datetime import date
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .catalog import QUERY
-from .optimizer import ComplexityLimit, Option, choose, quote, score_group
+from .optimizer import ComplexityLimit, Option, choose, quote, rank_group, score_group
 
 Name = Annotated[str, Field(min_length=1, max_length=150)]
 Weight = Annotated[int, Field(strict=True, ge=0, le=100)]
@@ -24,6 +25,12 @@ class Line(Input):
     channel: Name
     locked: bool = Field(False, strict=True)
     allow_fruit_swap: bool = Field(False, strict=True)
+
+
+class Choice(Input):
+    line: int = Field(strict=True, ge=1, le=40)
+    description: Name
+    channel: Name
 
 
 class Basket(Input):
@@ -48,6 +55,7 @@ class Basket(Input):
     environment: Weight = 0
     fair: Weight = 0
     lines: list[Line] = Field(min_length=1, max_length=40)
+    choice: Choice | None = None
 
     @model_validator(mode="after")
     def validate_preferences(self):
@@ -55,6 +63,8 @@ class Basket(Input):
             raise ValueError("Elige al menos una prioridad positiva.")
         if any(line.channel not in self.channels for line in self.lines):
             raise ValueError("Incluye todos los canales originales en channels.")
+        if self.choice and self.choice.line > len(self.lines):
+            raise ValueError("La elección debe corresponder a una línea de la canasta.")
         return self
 
 
@@ -64,6 +74,15 @@ class Summary(BaseModel):
     fair_percent: float
     kg_co2e: float | None
     covered_lines: int
+
+
+class RankedOption(BaseModel):
+    option: Option
+    reasons: list[str]
+    delta_clp: int
+    delta_kg_co2e: Decimal | None
+    balance_if_only_change_clp: int
+    minimum_with_option_clp: int
 
 
 class Result(BaseModel):
@@ -81,6 +100,7 @@ class Result(BaseModel):
     avoided_kg_co2e: float | None = None
     comparable_lines: int = 0
     environment_unavailable: list[int]
+    alternatives: list[list[RankedOption]]
 
 
 def options_for(line, rows):
@@ -111,6 +131,28 @@ def summarize(lines):
                    kg_co2e=sum(impacts) if impacts else None, covered_lines=len(impacts))
 
 
+def explain(option, group, line, weights, has_factors):
+    economy, environment, fair = weights
+    if line.locked:
+        return ["Producto y canal fijados en tu lista."]
+    if environment and not has_factors and not (economy or fair):
+        return ["Se conserva la referencia original por falta de factores ambientales."]
+    if len(group) == 1:
+        return ["Única referencia disponible para esta línea con los permisos actuales."]
+
+    reasons = []
+    if economy and option.cost == min(candidate.cost for candidate in group):
+        reasons.append("Menor costo de la línea.")
+    if environment:
+        if not has_factors:
+            reasons.append("El puntaje usa las prioridades disponibles por falta de factores ambientales.")
+        elif option.impact == min(candidate.impact for candidate in group):
+            reasons.append("Menor huella estimada de la línea.")
+    if fair and option.channel == "Feria libre":
+        reasons.append("Cumple la preferencia por feria libre.")
+    return reasons or ["Las otras opciones tienen un mejor indicador en alguna prioridad del perfil."]
+
+
 def optimize(engine, basket: Basket) -> Result:
     with engine.connect() as connection:
         rows = connection.execute(QUERY, {
@@ -130,15 +172,42 @@ def optimize(engine, basket: Basket) -> Result:
             unavailable.append(index)
         groups.append(score_group(options, weights))
 
+    original = summarize([group[0] for group in groups])
+    minima = [min(option.cost for option in group) for group in groups]
+    cheapest_total = sum(minima)
+    rankings = []
+    for index, (group, line, cheapest) in enumerate(zip(groups, basket.lines, minima, strict=True), 1):
+        before = group[0]
+        rankings.append([
+            RankedOption(
+                option=option,
+                reasons=explain(option, group, line, weights, index not in unavailable),
+                delta_clp=option.cost - before.cost,
+                delta_kg_co2e=(option.impact - before.impact
+                               if option.impact is not None and before.impact is not None else None),
+                balance_if_only_change_clp=basket.budget_clp - original.total_clp + before.cost - option.cost,
+                minimum_with_option_clp=cheapest_total - cheapest + option.cost,
+            )
+            for option in rank_group(group)
+        ])
+
+    choice = basket.choice
+    if choice:
+        group = groups[choice.line - 1]
+        matches = [option for option in group if (option.description, option.channel) ==
+                   (choice.description, choice.channel)]
+        if len(matches) != 1:
+            raise HTTPException(422, f"Línea {choice.line}. La elección no está disponible para esta comparación.")
+        groups[choice.line - 1] = matches
+
     try:
         minimum, selected = choose(groups, basket.budget_clp)
     except ComplexityLimit as error:
         raise HTTPException(422, str(error)) from error
 
-    original = summarize([group[0] for group in groups])
     result = Result(region_id=basket.region_id, sector=basket.sector, week=basket.week,
                     original=original, minimum_clp=minimum, environment_unavailable=unavailable,
-                    shortfall_clp=max(0, minimum - basket.budget_clp))
+                    shortfall_clp=max(0, minimum - basket.budget_clp), alternatives=rankings)
     if selected:
         proposal = summarize(selected)
         result.proposal = proposal

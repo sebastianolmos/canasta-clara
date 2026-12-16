@@ -38,6 +38,12 @@ Se aceptan de 1 a 40 líneas, hasta seis canales incluidos los originales, presu
 
 Las líneas mantienen el orden de entrada. Cada opción incluye cantidad comprada en la medida solicitada, coste en CLP e impacto decimal en kg CO₂e o nulo. `environment_unavailable` enumera desde 1 las líneas sin cobertura completa para puntuar. Cada subtotal ambiental incluye solo las líneas cubiertas. `avoided_kg_co2e` compara exclusivamente las líneas cubiertas en ambas canastas y es nulo si no hay coincidencias. Un valor negativo indica aumento.
 
+`alternatives` devuelve un ranking para cada línea, incluso ante presupuesto insuficiente. Cada opción incluye los motivos del perfil, `delta_clp` y `delta_kg_co2e` (opción menos original, con huella nula si falta un factor), `balance_if_only_change_clp` (negativo ante faltante) y `minimum_with_option_clp` (el mínimo si se fija solo esa opción). Estos importes corresponden al presupuesto ODEPA de la solicitud. La interfaz incorpora después los precios personales reservados localmente.
+
+El campo opcional `choice` identifica una opción por `line` desde 1, `description` y `channel`. La API vuelve a validar la disponibilidad, el bloqueo, el permiso de sustitución y las reglas del perfil. Una elección fuera de las opciones permitidas devuelve 422. La elección fija una línea para la propuesta recalculada, mientras la referencia original y los rankings se mantienen como base de comparación.
+
+En **Ver alternativas**, **Probar esta opción** actualiza la vista previa sin escribir la lista. Se puede quitar la elección o probar otra. **Aceptar solo este cambio** guarda la línea elegida y conserva las demás. La interfaz avisa si ese cambio deja la lista sobre el presupuesto. **Aceptar propuesta** guarda la canasta completa cuando es viable y **Conservar original** cierra la comparación. La elección de la vista previa es temporal. El bloqueo de una línea sigue controlándose en la lista.
+
 ## Despliegue en Render
 
 Conectar ambos servicios a `main` desde la raíz del repositorio y seleccionar **After CI Checks Pass**. Render consulta los resultados de GitHub Actions directamente. Verificar el primer commit antes de crear los servicios.

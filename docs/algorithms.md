@@ -35,3 +35,9 @@ Ahorro = total original − total propuesto. Dividir por el original para obtene
 RM Centro, semana del 7 de diciembre de 2026. Una compra de 1 kg de papa Asterix primera, tomate larga vida primera y manzana Fuji Royal primera por alimento suma $6.779 en supermercado y $4.250 en feria. Ahorro estimado de $2.529, sin cambio de huella alimentaria. Si se admite plátano primera en lugar de manzana, el mínimo baja a $4.050 y la huella de esa canasta pasa de 2,98 a 3,41 kg CO₂e. Con $4.000 faltan $50.
 
 Con la sustitución autorizada y $4.300 disponibles, Menor precio elige el plátano de feria ($1.450 por kg) y Equilibrado elige la manzana de feria ($1.650 por kg). En una escala de 0 a 100, la manzana obtiene 50 × 1.450 / 1.650 + 30 + 20 ≈ 93,94. El plátano obtiene 50 + 30 × 0,43 / 0,86 + 20 = 85. Los totales son $4.050 y $4.250 respectivamente.
+
+## Ranking por línea y elección individual
+
+Cada ranking reutiliza el puntaje de la mochila. A igual puntaje va primero el menor costo. Si ambos coinciden, se conserva el orden original del grupo. El ranking indica qué opciones destacan según el perfil y muestra diferencias frente a la referencia original de la línea. Para calcular el saldo de un cambio individual se conserva el costo original de las demás líneas. Para estimar el mínimo de la canasta con esa opción se suma el menor costo permitido de cada una de las demás líneas.
+
+Con $4.100 y Menor huella, la manzana de feria encabeza su ranking por huella y costo en el empate ambiental. Fijarla eleva el mínimo a $4.250 y deja un faltante de $150. Sin esa elección, la mochila propone el plátano de feria y un total de $4.050. Al fijar una opción se conserva su puntaje y se vuelve a resolver la mochila con un único candidato para esa línea.
