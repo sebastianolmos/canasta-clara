@@ -98,11 +98,17 @@ El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muest
 - [Modelo de optimización y ejemplos](docs/algorithms.md)
 - [Fuentes, atribución, preparación y controles](data/README.md)
 
-El catálogo es de solo lectura. La interfaz permite múltiplos enteros de la presentación. La optimización está disponible en la API y todavía no está conectada a la lista del navegador.
+### Comparar y comprar
+
+1. Con la lista vacía, pulsa **Usar canasta de ejemplo**. Incluye un kilo de papa, tomate y manzana por producto en supermercado ($6.779). Con + y − ajustas múltiplos enteros de cada presentación.
+2. Autoriza el cambio a plátano en la manzana y elige **Menor huella**. Ingresa 4000 y pulsa **Comparar canastas**. El mínimo es $4.050 y faltan $50. Con 4100 se propone plátano. Con 4300 se conserva la manzana y el total baja a $4.250. Fijar un producto conserva también su canal.
+3. Pulsa **Aceptar propuesta** para actualizar la lista o **Conservar original** para descartarla. En **Modo supermercado**, marca las compras. Al recargar, vuelve a entrar al modo para ver las marcas guardadas.
+
+También puedes priorizar el menor precio o la feria libre. Se comparan referencias de una misma zona y semana. Las líneas con precio personal se mantienen fijas y se descuentan del presupuesto en el dispositivo. Completa los precios pendientes antes de comparar. Si una referencia antigua carece de datos de origen, vuelve a agregarla desde el catálogo. La comparación requiere la API local.
 
 En [Swagger UI](http://localhost:8000/docs) abre `POST /api/optimizations`, pulsa **Try it out** y luego **Execute**. El ejemplo prioriza el ambiente y permite sustituir la manzana. Con `budget_clp` de 4300 la propuesta cuesta $4.250 y ahorra $2.529. Prueba 4100 para ver el cambio de fruta o 4000 para comprobar el faltante de $50.
 
 ## Uso de IA
 
-Se utilizó Codex para revisar el diseño de los algoritmos, implementar el cálculo y la API, escribir documentación y pruebas y ejecutar verificaciones locales. La validación incluye ejemplos con precios de la muestra, comparación con enumeración exhaustiva y pruebas de integración con PostgreSQL. Las estimaciones ambientales proceden de las fuentes documentadas en [Datos de referencia](data/README.md).
+Se utilizó Codex para revisar el diseño de los algoritmos, implementar el cálculo, la API y la interfaz de compra, escribir documentación y pruebas y ejecutar verificaciones locales.
 
