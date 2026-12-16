@@ -1,0 +1,11 @@
+**
+!scripts/sample.py
+!scripts/load.py
+!scripts/schema.sql
+!database/init.sh
+!backend/*.py
+!backend/requirements*.txt
+!pyproject.toml
+!tests/*.py
+!scripts/prepare.py
+!data/sample.json
