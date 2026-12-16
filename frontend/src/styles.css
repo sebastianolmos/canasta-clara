@@ -251,6 +251,7 @@ aside article summary { font-size: 14px; color: #25634b; }
 }
 @media (max-width: 620px) {
   header { padding: 3px 0; }
+  .columns { padding-block: 8px; }
   .workspace { padding-top: 14px; }
   .intro button { padding: 8px; font-size: 14px; }
   .intro, nav, .summary { margin-top: 10px; }

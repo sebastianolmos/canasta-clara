@@ -21,8 +21,8 @@ function Introduction({ available }: { available: boolean }) {
   }
   return <>
     <h1>Optimiza tu lista de compras</h1>
-    <p>Compara precios de ferias y supermercados en Chile, encuentra alternativas dentro de tu presupuesto y descubre cómo cambia tu huella ambiental.</p>
-    <small>Precios de referencia de ODEPA. No realizamos ventas ni pedidos.</small>
+    <p>Compara precios y huella ambiental en ferias y supermercados de Chile.</p>
+    <small>Referencias de ODEPA. Sin ventas ni pedidos.</small>
     <div className="intro">
       <button ref={start} onClick={begin}>Probar con un ejemplo</button>
       <button className="light" aria-haspopup="dialog" onClick={() => guide.current?.showModal()}>Cómo funciona</button>
