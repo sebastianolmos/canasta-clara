@@ -96,6 +96,20 @@ export interface PriceReportInput {
 const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 export class RateLimitError extends Error {}
+export const apiUnreachable = 'canasta-api-unreachable'
+
+async function request(path: string, options: RequestInit) {
+  if (!navigator.onLine) throw new Error('Sin conexión. Vuelve a intentar cuando se restablezca.')
+  try {
+    return await fetch(`${baseUrl}/api/${path}`, options)
+  } catch (error) {
+    if (path !== 'coverage' && (error instanceof TypeError ||
+      (error instanceof DOMException && error.name === 'TimeoutError'))) {
+      window.dispatchEvent(new Event(apiUnreachable))
+    }
+    throw error
+  }
+}
 
 export async function responseError(response: Response, fallback: string): Promise<Error> {
   const { detail } = (await response.json().catch(() => null)) ?? {}
@@ -112,7 +126,8 @@ export async function responseError(response: Response, fallback: string): Promi
 
 export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   const timeout = AbortSignal.timeout(12000)
-  const response = await fetch(`${baseUrl}/api/${path}`, {
+  const response = await request(path, {
+    cache: 'no-store',
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
   if (!response.ok) throw await responseError(response, 'Consulta no disponible.')
@@ -120,7 +135,7 @@ export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 export async function post<T>(path: string, body: unknown, fallback = 'Operación no disponible.'): Promise<T> {
-  const response = await fetch(`${baseUrl}/api/${path}`, {
+  const response = await request(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

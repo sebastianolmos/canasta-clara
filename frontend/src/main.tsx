@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ShoppingBasket, ListChecks } from 'lucide-react'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
-import { get, initial, RateLimitError, regions, sampleCoverage, type Coverage, type Zone } from './api'
+import { apiUnreachable, get, initial, RateLimitError, regions, sampleCoverage, type Coverage, type Zone } from './api'
 import { PriceTable } from './PriceTable'
 import { Barcode, Manual } from './Personal'
 import { ShoppingList, useList } from './List'
 import { HistoryPanel } from './HistoryPanel'
 import { useHistory } from './history'
+import { UpdateNotice } from './UpdateNotice'
 
 function Help() {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -44,9 +45,29 @@ function App() {
   const [markets, setMarkets] = useState<Coverage[]>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [connected, setConnected] = useState(() => navigator.onLine)
   const regionSelect = useRef<HTMLSelectElement>(null)
 
   useEffect(() => {
+    function retry() {
+      setMarkets(undefined)
+      setError('')
+      setAttempt(previous => previous + 1)
+    }
+    function connectionChanged() {
+      setConnected(navigator.onLine)
+      retry()
+    }
+    const listeners = new AbortController()
+    const { signal } = listeners
+    window.addEventListener('online', connectionChanged, { signal })
+    window.addEventListener('offline', connectionChanged, { signal })
+    if (markets) window.addEventListener(apiUnreachable, retry, { signal })
+    return () => listeners.abort()
+  }, [markets])
+
+  useEffect(() => {
+    if (!connected) return
     const controller = new AbortController()
     let timer: number
     async function connect(remaining: number) {
@@ -57,14 +78,15 @@ function App() {
         if (controller.signal.aborted) return
         if (err instanceof RateLimitError) setError(err.message)
         else if (remaining) timer = window.setTimeout(() => connect(remaining - 1), 3000)
-        else setError('Sin conexión al catálogo.')
+        else setError('Servidor no disponible.')
       }
     }
     connect(5)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [attempt])
+  }, [attempt, connected])
 
   const count = list.lines.reduce((n, item) => n + item.count, 0)
+  const available = connected && !!markets
   const catalogRegion = allRegions ? 0 : region
   const context = list.lines.find(line => line.source && line.price === undefined)?.source
 
@@ -85,10 +107,13 @@ function App() {
       <section>
         <h1>Precios semanales</h1>
         <p>Compara precios promedio y arma tu lista de compras.</p>
-        {!markets && <div role="status">{error ?
+        <UpdateNotice />
+        <div role="status">{!connected ?
+          'Sin conexión. Puedes editar y marcar tu lista. Consultar el catálogo completo, comparar canastas, buscar códigos y compartir precios requiere conexión al servidor.' :
+          available ? 'Servidor disponible.' : error ?
           <>{error} <button className="light" onClick={() => {
-            setAttempt(attempt + 1); setError('')
-          }}>Reintentar</button></> : 'Conectando al catálogo… Puedes editar tu lista.'}</div>}
+            setAttempt(previous => previous + 1); setError('')
+          }}>Reintentar</button></> : 'Conectando al catálogo… Puedes editar tu lista.'}</div>
         <label>Región
           <select ref={regionSelect} value={tab === 'Catálogo' ? catalogRegion : region} onChange={e => {
             const selected = Number(e.target.value)
@@ -107,15 +132,19 @@ function App() {
         {tab === 'Catálogo' ?
           <PriceTable key={target.revision} region={catalogRegion} target={target.zone}
             markets={(markets ?? sampleCoverage).filter(m => allRegions || m.region_id === region)}
-            online={!!markets} add={list.add} context={context} back={returnToContext} /> :
-          tab === 'Código de barras' ? <Barcode regionId={region} region={regions[region]} add={list.add} /> :
+            online={available} add={list.add} context={context} back={returnToContext} /> :
+          tab === 'Código de barras' ? available ?
+            <Barcode regionId={region} region={regions[region]} add={list.add} /> : <>
+              <p>Consultar códigos y compartir precios requiere conexión al servidor.</p>
+              <Manual region={regions[region]} add={list.add} />
+            </> :
             <Manual region={regions[region]} add={list.add} />}
         <footer>
           <a href="https://datos.odepa.gob.cl/dataset/precios-consumidor">Datos de ODEPA <ArrowUpRight size={15} /></a>
           <small>Los promedios históricos pueden diferir del precio en cada local.</small>
         </footer>
       </section>
-      <ShoppingList {...list} record={history.save} />
+      <ShoppingList {...list} available={available} record={history.save} />
       <HistoryPanel {...history} />
     </main>
     <footer className="credit">Desarrollado por <a href="https://solmos.dev">Sebastian Olmos</a></footer>

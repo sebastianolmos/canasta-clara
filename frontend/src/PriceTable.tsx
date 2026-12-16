@@ -118,7 +118,9 @@ export function PriceTable({ markets, online, region, target, ...actions }: Cata
 }) {
   const [selection, select] = useState({ sector: target?.sector ?? initial.sector, week: target?.week ?? initial.week, channel: '' })
   const [q, setQ] = useState('')
-  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ online, page: 1 })
+  const page = pagination.online === online ? pagination.page : 1
+  const setPage = (page: number) => setPagination({ online, page })
   const allRegions = region === 0
   if (!markets.length) return <p role="status">{online ?
     `Sin precios ODEPA ${allRegions ? 'para el catálogo cargado.' : 'en esta región para el catálogo cargado.'}` :
@@ -155,7 +157,7 @@ export function PriceTable({ markets, online, region, target, ...actions }: Cata
       <input type="search" aria-label="Buscar alimento" placeholder="Buscar alimento o variedad" maxLength={80}
         value={q} onChange={event => { setQ(event.target.value); setPage(1) }} />
     </label>
-    {channels.length ? <Results key={JSON.stringify(filters)} filters={filters} online={online} change={setPage} {...actions} /> :
+    {channels.length ? <Results key={JSON.stringify([filters, online])} filters={filters} online={online} change={setPage} {...actions} /> :
       <p role="status">Sin observaciones en este sector y semana.</p>}
   </>
 }

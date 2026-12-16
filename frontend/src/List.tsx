@@ -80,8 +80,9 @@ export function PriceInput({ price, onChange }: {
   </label>
 }
 
-export function ShoppingList({ lines, save, failed, record }: ReturnType<typeof useList> & {
+export function ShoppingList({ lines, save, failed, record, available }: ReturnType<typeof useList> & {
   record: ReturnType<typeof useHistory>['save']
+  available: boolean
 }) {
   const [shopping, setShopping] = useState(false)
   const [notice, setNotice] = useState('')
@@ -102,6 +103,8 @@ export function ShoppingList({ lines, save, failed, record }: ReturnType<typeof 
     <h2>Mi lista</h2>
     <p>{failed ? 'No pudimos acceder al almacenamiento. Los cambios podrían perderse.' :
       'Se guarda solo en este navegador.'}</p>
+    {!available && lines.some(line => line.reference !== undefined && line.price === undefined) &&
+      <p>El subtotal usa referencias guardadas. Los precios pueden haber cambiado.</p>}
     {notice && <p role="status">{notice}</p>}
     {!lines.length ? <>
       <p>Abre un producto para agregarlo o ingresa uno manualmente.</p>
@@ -165,7 +168,7 @@ export function ShoppingList({ lines, save, failed, record }: ReturnType<typeof 
       {pending > 0 && <small>Sin incluir {pending} {pending === 1 ? 'producto sin precio' : 'productos sin precio'}.</small>}
     </>}
     <div hidden={shopping || !lines.length}>
-      <Planner lines={lines} subtotal={subtotal} pending={pending} save={save} record={(value, accepted) => {
+      <Planner lines={lines} subtotal={subtotal} pending={pending} save={save} available={available} record={(value, accepted) => {
         const saved = record(value, accepted)
         if (accepted) setNotice(saved ? 'Propuesta aceptada. Confirma la compra desde el historial cuando la hagas.' :
           'Propuesta aceptada. El navegador no pudo guardarla en el historial.')

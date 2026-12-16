@@ -51,6 +51,16 @@ docker compose exec db psql -U postgres -c "SELECT (SELECT count(*) FROM catalog
 
 Los tres servicios deben aparecer como saludables y ambas consultas deben devolver 44 y 88. El volumen de PostgreSQL se conserva al ejecutar `down`. **La opción `down -v` elimina los datos del proyecto**. Si falla la carga inicial revisa `docker compose logs db`, corrige la causa y usa un volumen nuevo.
 
+## Instalar y usar sin conexión
+
+Abre la versión compilada en HTTPS o en [localhost:5173](http://localhost:5173) con Docker. En Chrome, usa la opción de instalación de la barra de direcciones o **Más → Transmitir, guardar y compartir → Instalar página como aplicación**. Luego puedes abrir Canasta Clara desde el lanzador del sistema. También funciona sin instalarla, una vez que el navegador termine de guardar los archivos del sitio durante una visita conectada. [Ayuda de Chrome](https://support.google.com/chrome/answer/9658361?hl=es).
+
+Para probarlo, agrega la canasta de ejemplo, activa **Sin conexión** en la pestaña **Red** de las herramientas de desarrollo y recarga. En **Modo supermercado** marca un producto y vuelve a recargar. La marca debe conservarse. Al volver a activar la red, espera **Servidor disponible** y comprueba que el catálogo vuelve a cargar.
+
+Sin conexión puedes consultar y editar tu lista, usar el checklist y ver tu historial. El subtotal usa los precios personales y las referencias que guardaste. La muestra incluida lleva su fecha y zona. El catálogo completo, la evolución de precios, la comparación de canastas, la consulta de códigos y los aportes necesitan el servidor. Para compartir un precio, abre el formulario y confirma el envío con conexión.
+
+Cuando aparezca **Actualización lista**, cierra todas las pestañas y ventanas de Canasta Clara y vuelve a abrirla. La nueva versión conserva los datos locales. La apertura offline depende de que el navegador mantenga esos datos y los archivos del sitio.
+
 ## Configuración e histórico opcional
 
 Para una base administrada, sigue la [guía de carga y acceso de lectura](data/README.md#base-administrada). La API usa hasta cuatro conexiones por proceso y espera hasta tres segundos por una libre. Los volúmenes locales existentes conservan su configuración.
@@ -106,6 +116,8 @@ npm run dev
 
 El build valida TypeScript y genera `frontend/dist`. Con la aplicación de muestra en localhost:5173, Google Chrome instalado y las dependencias instaladas con `npm ci`, ejecuta `npm run test:e2e` desde `frontend`. Si la muestra usa otro puerto, indica la URL del sitio en `E2E_URL`. Playwright usa un perfil temporal, simula las consultas de etiquetas y comprueba la recuperación del catálogo, el flujo de compra y los totales del historial.
 
+Después de `npm run build`, ejecuta `npm run test:pwa` desde `frontend` con Chrome instalado. La prueba levanta su propio sitio local, simula la API y comprueba la recarga offline, la reconexión y el paso a una segunda versión. Para volver al servidor Vite en el mismo origen tras probar la PWA, usa otro perfil de navegador o pulsa **Unregister** en **Application → Service Workers** y recarga. La baja del service worker conserva el almacenamiento de la lista.
+
 GitHub Actions construye las imágenes, verifica HTTP, ejecuta las pruebas y repite la comprobación de datos después de recrear los contenedores. El flujo usa PostgreSQL local con la muestra y funciona sin secretos de producción. Consulta la [configuración de Render](docs/architecture.md#despliegue-en-render) para conectar el histórico.
 
 ## Decisiones y alcance
@@ -141,4 +153,6 @@ Con la muestra y la API local, busca papa Asterix. Verás un único precio seman
 Se usó Codex como apoyo en la revisión del diseño, la implementación, la documentación y el despliegue. La validación de la aplicación incluyó pruebas automatizadas y comprobaciones locales y en la demo pública. Para el historial y su panel, Codex implementó la interfaz y el almacenamiento local, documentó sus límites y verificó los recorridos en Chrome contra la muestra local.
 
 Para la evolución semanal, Codex implementó la consulta y la vista del catálogo, actualizó la documentación y ejecutó las verificaciones locales del incremento. Para la planificación temporal y orientación estacional, y para el sistema opcional de precios colaborativos por código de barras (migración aislada, seudonimización por HMAC, cálculo de medianas con umbral de cobertura e integración con referencias fijas), Antigravity diseñó e implementó los módulos de dominio, la API y la interfaz, documentó sus límites y ejecutó las pruebas automatizadas y en navegador local.
+
+Para la aplicación instalable y el uso sin conexión, Codex diseñó e implementó el ciclo de la caché, el estado de conexión y la recuperación del catálogo. También documentó sus límites y verificó el flujo en Chrome.
 

@@ -64,6 +64,16 @@ Guardar una simulación requiere una propuesta viable. Aceptar la propuesta comp
 
 El período usa días locales inclusivos. Las compras entran por fecha de confirmación y las simulaciones por fecha de comparación. El ahorro neto suma «costo base menos costo elegido» en CLP. Un ahorro negativo representa un costo adicional. La variación suma «huella elegida menos huella base» solo para pares de líneas con ambas estimaciones. La cobertura indica cuántas líneas tienen un par comparable sobre el total de líneas de las compras del período. Si no hay pares se muestra «Sin cobertura comparable». Los precios personales entran en los importes y carecen de estimación ambiental.
 
+## Instalación y uso sin conexión
+
+El manifiesto define la identidad en `/` y la apertura independiente. El build de Vite emite `sw.js` en la raíz con una versión derivada del contenido del worker, el HTML, los recursos compilados, el manifiesto y los iconos. El worker guarda esa lista de archivos completa antes de activarse. Sirve la entrada y los recursos de la versión activa desde su caché. La primera visita requiere HTTPS o localhost y tiempo para terminar la instalación del worker.
+
+Una versión nueva se descarga en una caché propia y espera hasta que se cierren los clientes de la anterior. La interfaz avisa cuando está lista. Al activarse, elimina las cachés anteriores del sitio. La lista y el historial siguen en `localStorage`, que tiene un ciclo independiente del worker. [Ciclo de vida de los service workers](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers).
+
+Para revertir entre versiones de la PWA, publicar el build anterior completo con `/sw.js` en la misma URL. Si se retira la PWA, publicar primero en esa ruta un worker de retiro que elimine las cachés de Canasta Clara y cancele su registro.
+
+Solo se guardan archivos del sitio, incluida la muestra histórica incorporada en el build. Las lecturas de API pasan por la red con `cache: 'no-store'`. Las comparaciones y los aportes se envían desde la interfaz tras una acción explícita, sin cola ni reenvío por reconexión. El navegador informa cambios de conexión y la interfaz comprueba `/api/coverage` al iniciar, tras reconectar y ante fallos de transporte. Mientras se recupera el servidor, el sitio ofrece la muestra fechada y los datos ya elegidos por el usuario como referencias guardadas. Al recuperar cobertura se vuelve a consultar el catálogo.
+
 ## Despliegue en Render
 
 Conectar ambos servicios a `main` desde la raíz del repositorio y seleccionar **After CI Checks Pass**. Render consulta los resultados de GitHub Actions directamente. Verificar el primer commit antes de crear los servicios.

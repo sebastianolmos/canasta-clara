@@ -16,4 +16,7 @@
 !frontend/index.html
 !frontend/tsconfig.json
 !frontend/eslint.config.js
+!frontend/vite.config.js
+!frontend/service-worker.js
+!frontend/public/**
 !frontend/src/**

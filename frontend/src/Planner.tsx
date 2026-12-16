@@ -12,7 +12,7 @@ interface Props {
   record: ReturnType<typeof useHistory>['save']
 }
 
-export function Planner(props: Props) {
+export function Planner({ available, ...props }: Props & { available: boolean }) {
   const [amount, setAmount] = useState('')
   const [profile, setProfile] = useState<keyof typeof profiles>('Menor precio')
   const budget = Number(amount)
@@ -45,8 +45,11 @@ export function Planner(props: Props) {
           La afinidad favorece al canal Feria libre como preferencia de compra. Si falta un factor ambiental en alguna
           alternativa de una línea, el cálculo de esa línea redistribuye ese peso entre economía y afinidad por feria.
         </small>}
-        <Comparison key={JSON.stringify([props.lines, amount, profile])}
-          {...props} budget={budget} profile={profile} valid={valid} />
+        {available ? <Comparison key={JSON.stringify([props.lines, amount, profile])}
+          {...props} budget={budget} profile={profile} valid={valid} /> : <>
+          <button disabled>Comparar canastas</button>
+          <small>La comparación requiere conexión al servidor.</small>
+        </>}
       </>}
     </>}
   </div>
