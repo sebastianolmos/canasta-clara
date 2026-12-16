@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ShoppingBasket, ListChecks } from 'lucide-react'
 import '@fontsource-variable/dm-sans/index.css'
 import './styles.css'
@@ -7,6 +7,29 @@ import { get, initial, regions, sampleCoverage, type Coverage } from './api'
 import { PriceTable } from './PriceTable'
 import { Barcode, Manual } from './Personal'
 import { ShoppingList, useList } from './List'
+
+function Help() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  return <>
+    <button className="light help" aria-haspopup="dialog"
+      onClick={() => dialog.current?.showModal()}>Cómo usar</button>
+    <dialog ref={dialog} aria-labelledby="help-title">
+      <div className="row">
+        <h2 id="help-title">Cómo usar Canasta Clara</h2>
+        <button className="light" onClick={() => dialog.current?.close()}>Cerrar</button>
+      </div>
+      <p>Compara precios y arma una lista que se ajuste a tu presupuesto.</p>
+      <ol>
+        <li>En <strong>Mi lista</strong>, elige <strong>Usar canasta de ejemplo</strong> para probar con papa, tomate y manzana. La opción aparece cuando la lista está vacía.</li>
+        <li>Ingresa <strong>4300</strong> como presupuesto en pesos y pulsa <strong>Comparar canastas</strong>. Solo se cambian alimentos si lo autorizas.</li>
+        <li>Revisa el total y el ahorro. Elige <strong>Aceptar propuesta</strong> para actualizar tu lista o <strong>Conservar original</strong> para dejarla como está.</li>
+        <li>Activa <strong>Modo supermercado</strong> y marca cada producto a medida que compras.</li>
+      </ol>
+      <p>ODEPA informa promedios por semana, zona y canal de venta. El precio en tu local puede variar. Un precio ausente no equivale a $0.</p>
+      <p>Open Food Facts ayuda a identificar productos por código de barras. Los precios que ingresas se guardan solo en este navegador.</p>
+    </dialog>
+  </>
+}
 
 function App() {
   const list = useList()
@@ -37,6 +60,7 @@ function App() {
   return <>
     <header>
       <div className="brand"><ShoppingBasket size={34} />Canasta Clara</div>
+      <Help />
       <a href="#lista" className="list-link" aria-live="polite"><ListChecks size={18} />Mi lista ({count})</a>
     </header>
     <main>
@@ -68,6 +92,7 @@ function App() {
       </section>
       <ShoppingList {...list} />
     </main>
+    <footer className="credit">Desarrollado por <a href="https://solmos.dev">Sebastian Olmos</a></footer>
   </>
 }
 

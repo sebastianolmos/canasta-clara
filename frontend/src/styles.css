@@ -31,6 +31,22 @@ h2 { font-size: 20px; letter-spacing: -.035em; }
 p, footer { color: #4e645c; margin-top: 10px; line-height: 1.5; }
 small { display: block; margin-top: 4px; color: #506459; font-weight: 450; line-height: 1.4; }
 footer { padding: 22px 0; }
+.credit { text-align: center; font-size: 14px; border-top: 1px solid #dbe2d8; }
+.credit a { display: inline; }
+.help { margin-left: auto; }
+dialog {
+  width: min(500px, 92%);
+  padding: 20px;
+  border: 0;
+  border-radius: 16px;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+}
+dialog::backdrop { background: #102e2699; }
+dialog ol { padding-left: 22px; }
+dialog li + li { margin-top: 10px; }
+body:has(dialog[open]) { overflow: hidden; }
 [role=status], [role=alert] { margin-top: 14px; font-size: 14px; }
 [role=alert] { color: #933818; }
 button, input, select {
@@ -117,7 +133,9 @@ aside input, aside select { border-color: #74887e; }
 @media (max-width: 620px) {
   .brand { font-size: 18px; gap: 4px; }
   .brand svg { width: 26px; }
-  header { padding: 12px 0; }
+  header { padding: 12px 0; flex-wrap: wrap; }
+  .brand { flex-basis: 100%; }
+  .help { margin-left: 0; font-size: 13px; }
   .list-link { font-size: 13px; padding: 8px; }
   .filters { grid-template-columns: 1fr 1fr; gap: 0 8px; }
   .filters label:last-child { grid-column: 1 / -1; }
