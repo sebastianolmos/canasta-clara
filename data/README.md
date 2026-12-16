@@ -37,6 +37,8 @@ El modo de descarga obtiene los archivos anuales vigentes y puede cambiar el res
 
 ## PostgreSQL
 
-Elige el conjunto antes de inicializar una base vacía. Para la muestra usa `python scripts/load.py`. Para el histórico preparado usa `python scripts/load.py --full`. Ambos admiten `--container NOMBRE` para Docker. El histórico es opcional y su prueba se omite cuando está ausente.
+Con [Docker Compose](../README.md) la carga es automática. El modo `full` requiere `markets.csv`, `products.csv`, `prices.csv.gz` y `summary.json` en este directorio antes del primer arranque. Usa un volumen independiente por conjunto.
 
-Usa el ejemplo aislado del README o configura las variables estándar PGHOST, PGPORT, PGDATABASE, PGUSER y la autenticación de libpq con psql instalado. Ejecuta `python scripts/load.py` solo en el destino previsto. El proceso crea tablas nuevas en catalog y carga por COPY dentro de una transacción. Falla si ya existen tablas homónimas y no reemplaza datos. La actualización de una instalación existente requiere una migración separada. En servicios administrados usa SSL y mantén el esquema fuera de las APIs públicas.
+Para una base vacía independiente, usa `python scripts/load.py` para la muestra o `python scripts/load.py --full` para el histórico preparado. Ambos admiten `--container NOMBRE` para Docker. El histórico es opcional y su prueba se omite cuando está ausente.
+
+Fuera de Docker configura las variables estándar PGHOST, PGPORT, PGDATABASE, PGUSER y la autenticación de libpq con psql instalado. Ejecuta `python scripts/load.py` solo en el destino previsto. El proceso crea tablas nuevas en catalog y carga por COPY dentro de una transacción. Falla si ya existen tablas homónimas y no reemplaza datos. La actualización de una instalación existente requiere una migración separada. En servicios administrados usa SSL y mantén el esquema fuera de las APIs públicas.

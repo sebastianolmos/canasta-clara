@@ -1,0 +1,62 @@
+services:
+  db:
+    build:
+      context: .
+      dockerfile: database/Dockerfile
+    environment:
+      POSTGRES_PASSWORD: local_admin
+      CATALOG_MODE: ${CATALOG_MODE:-sample}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./data:/opt/catalog/data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=local_reader psql -h 127.0.0.1 -U reader -d postgres -c 'SELECT 1 FROM catalog.prices LIMIT 1'"]
+      interval: 3s
+      timeout: 5s
+      start_period: 10m
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://reader:local_reader@db/postgres
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+
+  web:
+    depends_on:
+      api:
+        condition: service_healthy
+    build:
+      context: frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "127.0.0.1:5173:80"
+
+  test:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    environment:
+      TEST_SAMPLE: "1"
+      DATABASE_URL: postgresql+psycopg://reader:local_reader@db/postgres
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres:

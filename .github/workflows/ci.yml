@@ -1,0 +1,29 @@
+name: CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and start the sample
+        run: docker compose up --build -d --wait --wait-timeout 120
+      - name: Check Python and PostgreSQL
+        run: docker compose run --build --rm test
+      - name: Verify HTTP and persistence
+        run: |
+          curl -fsS http://localhost:5173/ | grep -q 'Canasta Clara'
+          curl -fsS http://localhost:8000/api/health | jq -e '.status == "ok"'
+          curl -fsS http://localhost:8000/api/catalog | jq -e '.items | length == 44'
+          docker compose down
+          docker compose up -d --wait --wait-timeout 90
+          docker compose logs db | grep 'Skipping initialization'
+          docker compose run --rm test
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

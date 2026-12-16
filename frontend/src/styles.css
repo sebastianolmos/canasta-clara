@@ -1,0 +1,83 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #fafaf5;
+  color: #163f32;
+  font-family: "DM Sans Variable", sans-serif;
+}
+
+header, main {
+  width: min(960px, 92%);
+  margin: auto;
+}
+
+header, .brand, a, .context, .context span, .summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+header, .summary { justify-content: space-between; }
+header { padding: 22px 0; border-bottom: 1px solid #dbe2d8; }
+.brand { font-weight: 820; font-size: 23px; letter-spacing: -.05em; }
+.brand svg { color: #208254; }
+a { color: #25634b; font-size: 14px; font-weight: 650; text-underline-offset: 4px; }
+main { padding-bottom: 40px; }
+.intro { margin-top: 44px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(32px, 5vw, 52px); letter-spacing: -.055em; line-height: 1.1; }
+p { color: #4e645c; margin-top: 12px; line-height: 1.5; }
+.context {
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-top: 24px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.context svg { width: 19px; flex: none; color: #208254; }
+.summary { margin: 40px 0 12px; color: #53665b; font-size: 14px; }
+h2 { font-size: 18px; color: #163f32; letter-spacing: -.025em; }
+
+table {
+  width: 100%;
+  background: white;
+  border-spacing: 0;
+  border-radius: 16px;
+  border: 1px solid #dbe2d8;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+th, td { padding: 15px 24px; font-weight: 650; }
+th:first-child { text-align: left; width: 52%; }
+thead th { position: sticky; top: 0; background: #164634; color: white; font-size: 15px; }
+thead th:first-child { border-radius: 15px 0 0; }
+thead th:last-child { border-radius: 0 15px 0 0; }
+thead svg { vertical-align: middle; width: 18px; margin-right: 8px; color: #bbe6ac; }
+tbody tr + tr > * { border-top: 1px solid #e6ebe4; }
+tbody tr:hover { background: #f2f8ee; }
+small { display: block; margin-top: 3px; color: #596a62; font-weight: 450; }
+button {
+  padding: 12px 24px;
+  background: #164634;
+  border: none;
+  border-radius: 10px;
+  font: inherit;
+  color: white;
+  margin-top: 16px;
+  cursor: pointer;
+}
+
+@media (max-width: 650px) {
+  .brand { font-size: 18px; gap: 4px; }
+  .brand svg { width: 26px; }
+  a { gap: 2px; font-size: 12px; }
+  .intro, .summary { margin-top: 28px; }
+  .context { font-size: 13px; gap: 6px; }
+  th, td { padding: 13px 6px; font-size: 14px; }
+  th:first-child { width: auto; padding-left: 10px; }
+  thead th { font-size: 12px; white-space: nowrap; }
+  thead svg { display: none; }
+  small { font-size: 12px; }
+  h2 { font-size: 16px; }
+}
